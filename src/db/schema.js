@@ -1,26 +1,24 @@
-import { pgTable, serial, text, integer, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, varchar, integer, text, serial } from 'drizzle-orm/pg-core';
+import { v7 as uuidv7 } from 'uuid';
 
-// Tabla para abstraer los tipos de ítems
 export const itemTypes = pgTable('item_types', {
   id: serial('id').primaryKey(),
-  name: text('name').notNull().unique(), // Ej: 'Arma', 'Armadura', 'Anillo', 'Amuleto'
+  name: varchar('name', { length: 50 }).notNull(),
 });
 
-// Tabla de ítems con clave foránea a itemTypes
 export const items = pgTable('items', {
-  id: serial('id').primaryKey(),
-  name: text('name').notNull(),
-  typeId: integer('type_id')
-    .notNull()
-    .references(() => itemTypes.id, { onDelete: 'restrict' }), // Clave foránea
-  image: text('image'),
-  value: integer('value').notNull().default(0),
-  atk: integer('atk').notNull().default(0),
-  def: integer('def').notNull().default(0),
-  fuerza: integer('fuerza').notNull().default(0),
-  mente: integer('mente').notNull().default(0),
-  agilidad: integer('agilidad').notNull().default(0),
-  passiveEffect: text('passive_effect'),
+  id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => uuidv7()),
+  name: varchar('name', { length: 100 }).notNull(),
+  typeId: integer('type_id').references(() => itemTypes.id),
+  value: integer('value').default(0),
   description: text('description'),
-  createdAt: timestamp('created_at').defaultNow(),
+  image: text('image'),
+  atk: integer('atk').default(0),
+  def: integer('def').default(0),
+  fuerza: integer('fuerza').default(0),
+  mente: integer('mente').default(0),
+  agilidad: integer('agilidad').default(0),
+  hp: integer('hp').default(0),
+  mp: integer('mp').default(0),
+  passiveEffect: text('passive_effect'),
 });
