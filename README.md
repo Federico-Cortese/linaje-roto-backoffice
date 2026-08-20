@@ -17,7 +17,7 @@ npm install
 Crea un archivo .env en la raíz del proyecto (al lado del package.json) y poné la cadena de conexión a tu Postgres local:
 DATABASE_URL="postgres://usuario:contraseña@localhost:5432/nombre_db"
 
-Con esto se crean las tablas (items y types) automáticamente en tu base de datos:
+Con esto se crean las tablas (items y item_types) automáticamente en tu base de datos:
 npm run db:migrate
 
 Ejecutá esto para cargar los tipos de ítems y un par de ítems de prueba para tener datos en la pantalla:

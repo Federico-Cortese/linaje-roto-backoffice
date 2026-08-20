@@ -53,7 +53,7 @@ export default function Backoffice() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Estados para búsqueda, orden y filtros avanzados
+  // Estados para búsqueda, orden y filtros 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedType, setSelectedType] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<string>('name-asc');

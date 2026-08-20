@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (ignorar variables de entorno con credenciales)
+.env
+.env*.local
+.env.production
+.env.development
+
+# opcional: si creas un .env.example sin contraseñas, puedes subirlo desmarcándolo aquí:
+!.env.example
 
 # vercel
 .vercel

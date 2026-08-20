@@ -23,7 +23,7 @@ interface UpdateItemBody {
   description?: string | null;
 }
 
-// GET: Obtener un ítem por su ID (UUID)
+// GET: Obtener un ítem 
 export async function GET(request: Request, { params }: ParamsProps) {
   try {
     const { id } = await params;
@@ -67,7 +67,7 @@ export async function GET(request: Request, { params }: ParamsProps) {
   }
 }
 
-// PUT: Actualizar un ítem existente por su ID (UUID)
+// PUT: Actualizar un ítem existente 
 export async function PUT(request: Request, { params }: ParamsProps) {
   try {
     const { id } = await params;
@@ -109,7 +109,7 @@ export async function PUT(request: Request, { params }: ParamsProps) {
   }
 }
 
-// DELETE: Eliminar un ítem por su ID (UUID)
+// DELETE: Eliminar un ítem 
 export async function DELETE(request: Request, { params }: ParamsProps) {
   try {
     const { id } = await params;

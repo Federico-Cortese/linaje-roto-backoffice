@@ -67,7 +67,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Insertar el ítem asignando un UUID y parseando valores
     const newItem = await db
       .insert(itemsTable)
       .values({
