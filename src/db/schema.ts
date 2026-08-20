@@ -1,13 +1,15 @@
-import { pgTable, varchar, integer, text, serial } from 'drizzle-orm/pg-core';
-import { v7 as uuidv7 } from 'uuid';
+import { pgTable, text, integer, timestamp, serial, varchar } from 'drizzle-orm/pg-core';
 
 export const itemTypes = pgTable('item_types', {
   id: serial('id').primaryKey(),
-  name: varchar('name', { length: 50 }).notNull(),
+  name: varchar('name', { length: 100 }).notNull(),
 });
 
-export const items = pgTable('items', {
-  id: varchar('id', { length: 36 }).primaryKey().$defaultFn(() => uuidv7()),
+// Alias por si alguna ruta aún importa 'typesTable'
+export const typesTable = itemTypes;
+
+export const itemsTable = pgTable('items', {
+  id: varchar('id', { length: 36 }).primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
   typeId: integer('type_id').references(() => itemTypes.id),
   value: integer('value').default(0),
@@ -21,4 +23,7 @@ export const items = pgTable('items', {
   hp: integer('hp').default(0),
   mp: integer('mp').default(0),
   passiveEffect: text('passive_effect'),
+  createdAt: timestamp('created_at').defaultNow(),
 });
+
+export const items = itemsTable;
