@@ -103,14 +103,14 @@ export default function Backoffice() {
         body: JSON.stringify({
           ...formData,
           typeId: Number(formData.typeId),
-          value: Number(formData.value || 0),
-          atk: Number(formData.atk || 0),
-          def: Number(formData.def || 0),
-          fuerza: Number(formData.fuerza || 0),
-          mente: Number(formData.mente || 0),
-          agilidad: Number(formData.agilidad || 0),
-          hp: Number(formData.hp || 0),
-          mp: Number(formData.mp || 0),
+          value: Math.max(0, Number(formData.value || 0)),
+          atk: Math.max(0, Number(formData.atk || 0)),
+          def: Math.max(0, Number(formData.def || 0)),
+          fuerza: Math.max(0, Number(formData.fuerza || 0)),
+          mente: Math.max(0, Number(formData.mente || 0)),
+          agilidad: Math.max(0, Number(formData.agilidad || 0)),
+          hp: Math.max(0, Number(formData.hp || 0)),
+          mp: Math.max(0, Number(formData.mp || 0)),
         }),
       });
 

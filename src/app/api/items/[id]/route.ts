@@ -23,6 +23,13 @@ interface UpdateItemBody {
   description?: string | null;
 }
 
+// Helper para asegurar números mayores o iguales a cero
+const parseStat = (val: number | string | undefined): number | undefined => {
+  if (val === undefined) return undefined;
+  const num = Number(val);
+  return isNaN(num) || num < 0 ? 0 : num;
+};
+
 // GET: Obtener un ítem 
 export async function GET(request: Request, { params }: ParamsProps) {
   try {
@@ -79,14 +86,14 @@ export async function PUT(request: Request, { params }: ParamsProps) {
         name: body.name,
         typeId: body.typeId ? parseInt(String(body.typeId), 10) : undefined,
         image: body.image,
-        value: body.value !== undefined ? Number(body.value) : undefined,
-        atk: body.atk !== undefined ? Number(body.atk) : undefined,
-        def: body.def !== undefined ? Number(body.def) : undefined,
-        fuerza: body.fuerza !== undefined ? Number(body.fuerza) : undefined,
-        mente: body.mente !== undefined ? Number(body.mente) : undefined,
-        agilidad: body.agilidad !== undefined ? Number(body.agilidad) : undefined,
-        hp: body.hp !== undefined ? Number(body.hp) : undefined,
-        mp: body.mp !== undefined ? Number(body.mp) : undefined,
+        value: parseStat(body.value),
+        atk: parseStat(body.atk),
+        def: parseStat(body.def),
+        fuerza: parseStat(body.fuerza),
+        mente: parseStat(body.mente),
+        agilidad: parseStat(body.agilidad),
+        hp: parseStat(body.hp),
+        mp: parseStat(body.mp),
         passiveEffect: body.passiveEffect,
         description: body.description,
       })

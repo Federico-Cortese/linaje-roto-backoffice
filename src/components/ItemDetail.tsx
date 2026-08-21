@@ -53,6 +53,16 @@ export default function ItemDetail({
     reader.readAsDataURL(file);
   };
 
+  // Función para garantizar que los números no sean menores a 0
+  const handleNumberChange = (field: keyof FormDataState, val: string) => {
+    if (val === '') {
+      setFormData((prev) => ({ ...prev, [field]: '' }));
+      return;
+    }
+    const num = Math.max(0, Number(val));
+    setFormData((prev) => ({ ...prev, [field]: num }));
+  };
+
   return (
     <section className="bg-zinc-900 border border-zinc-800 rounded-lg p-5 h-fit shadow-md">
       <h2 className="text-lg font-semibold mb-4 text-indigo-400">
@@ -104,9 +114,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Valor (Oro)</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.value}
-              onChange={(e) => setFormData({ ...formData, value: e.target.value })}
+              onChange={(e) => handleNumberChange('value', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-indigo-500 disabled:opacity-50"
             />
           </div>
@@ -138,9 +149,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Ataque</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.atk}
-              onChange={(e) => setFormData({ ...formData, atk: e.target.value })}
+              onChange={(e) => handleNumberChange('atk', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -148,9 +160,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Defensa</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.def}
-              onChange={(e) => setFormData({ ...formData, def: e.target.value })}
+              onChange={(e) => handleNumberChange('def', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -158,9 +171,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Fuerza</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.fuerza}
-              onChange={(e) => setFormData({ ...formData, fuerza: e.target.value })}
+              onChange={(e) => handleNumberChange('fuerza', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -171,9 +185,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Mente</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.mente}
-              onChange={(e) => setFormData({ ...formData, mente: e.target.value })}
+              onChange={(e) => handleNumberChange('mente', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -181,9 +196,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Agilidad</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.agilidad}
-              onChange={(e) => setFormData({ ...formData, agilidad: e.target.value })}
+              onChange={(e) => handleNumberChange('agilidad', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -194,9 +210,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Vida (HP)</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.hp}
-              onChange={(e) => setFormData({ ...formData, hp: e.target.value })}
+              onChange={(e) => handleNumberChange('hp', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>
@@ -204,9 +221,10 @@ export default function ItemDetail({
             <label className="block text-xs font-medium text-zinc-400 mb-1">Maná (MP)</label>
             <input
               type="number"
+              min="0"
               disabled={isSubmitting}
               value={formData.mp}
-              onChange={(e) => setFormData({ ...formData, mp: e.target.value })}
+              onChange={(e) => handleNumberChange('mp', e.target.value)}
               className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm text-center disabled:opacity-50"
             />
           </div>

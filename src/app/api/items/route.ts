@@ -2,27 +2,17 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { itemsTable, itemTypes } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { v7 as uuidv7 } from 'uuid'; // Importamos la generación de UUIDv7
 
-interface ItemRequestBody {
-  name: string;
-  typeId: string | number;
-  image?: string | null;
-  value?: number;
-  atk?: number;
-  def?: number;
-  fuerza?: number;
-  mente?: number;
-  agilidad?: number;
-  hp?: number;
-  mp?: number;
-  passiveEffect?: string | null;
-  description?: string | null;
-}
+const parseStat = (val: unknown): number => {
+  const num = Number(val);
+  return isNaN(num) || num < 0 ? 0 : num;
+};
 
 // GET: Obtener la lista completa de ítems
 export async function GET() {
   try {
-    const allItems = await db
+    const items = await db
       .select({
         id: itemsTable.id,
         name: itemsTable.name,
@@ -39,11 +29,12 @@ export async function GET() {
         mp: itemsTable.mp,
         passiveEffect: itemsTable.passiveEffect,
         description: itemsTable.description,
+        createdAt: itemsTable.createdAt,
       })
       .from(itemsTable)
       .leftJoin(itemTypes, eq(itemsTable.typeId, itemTypes.id));
 
-    return NextResponse.json(allItems);
+    return NextResponse.json(items);
   } catch (error) {
     console.error('Error en GET /api/items:', error);
     const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
@@ -58,11 +49,11 @@ export async function GET() {
 // POST: Crear un nuevo ítem
 export async function POST(request: Request) {
   try {
-    const body: ItemRequestBody = await request.json();
+    const body = await request.json();
 
     if (!body.name || !body.typeId) {
       return NextResponse.json(
-        { error: 'Faltan campos obligatorios (nombre o tipo).' },
+        { error: 'El nombre y el tipo de ítem son obligatorios' },
         { status: 400 }
       );
     }
@@ -70,20 +61,20 @@ export async function POST(request: Request) {
     const newItem = await db
       .insert(itemsTable)
       .values({
-        id: crypto.randomUUID(),
+        id: uuidv7(), // Generamos explícitamente el UUIDv7 para la clave primaria
         name: body.name,
-        typeId: typeof body.typeId === 'number' ? body.typeId : parseInt(body.typeId, 10),
-        image: body.image ?? null,
-        value: Number(body.value) || 0,
-        atk: Number(body.atk) || 0,
-        def: Number(body.def) || 0,
-        fuerza: Number(body.fuerza) || 0,
-        mente: Number(body.mente) || 0,
-        agilidad: Number(body.agilidad) || 0,
-        hp: Number(body.hp) || 0,
-        mp: Number(body.mp) || 0,
-        passiveEffect: body.passiveEffect ?? null,
-        description: body.description ?? null,
+        typeId: Number(body.typeId),
+        image: body.image || null,
+        value: parseStat(body.value),
+        atk: parseStat(body.atk),
+        def: parseStat(body.def),
+        fuerza: parseStat(body.fuerza),
+        mente: parseStat(body.mente),
+        agilidad: parseStat(body.agilidad),
+        hp: parseStat(body.hp),
+        mp: parseStat(body.mp),
+        passiveEffect: body.passiveEffect || null,
+        description: body.description || null,
       })
       .returning();
 
