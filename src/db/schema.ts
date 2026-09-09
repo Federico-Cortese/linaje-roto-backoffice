@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, serial, varchar } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, timestamp, serial, varchar, jsonb } from 'drizzle-orm/pg-core';
 
 export const itemTypes = pgTable('item_types', {
   id: serial('id').primaryKey(),
@@ -27,3 +27,30 @@ export const itemsTable = pgTable('items', {
 });
 
 export const items = itemsTable;
+
+export const usersTable = pgTable('users', {
+  id: serial('id').primaryKey(),
+  googleId: varchar('google_id', { length: 255 }).notNull().unique(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  name: varchar('name', { length: 255 }),
+  avatarUrl: text('avatar_url'),
+  createdAt: timestamp('created_at').defaultNow(),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const playerSavesTable = pgTable('player_saves', {
+  id: serial('id').primaryKey(),
+  userId: integer('user_id')
+    .notNull()
+    .references(() => usersTable.id, { onDelete: 'cascade' })
+    .unique(),
+  level: integer('level').default(1),
+  experience: integer('experience').default(0),
+  positionX: integer('position_x').default(0),
+  positionY: integer('position_y').default(0),
+  inventoryData: jsonb('inventory_data').default([]),
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const users = usersTable;
+export const playerSaves = playerSavesTable;
