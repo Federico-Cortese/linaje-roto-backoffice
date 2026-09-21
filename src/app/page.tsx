@@ -4,8 +4,21 @@ import React, { useState, useEffect, useMemo, FormEvent } from 'react';
 import ItemDetail, { ItemType, FormDataState } from '@/components/ItemDetail';
 import ItemFilter, { StatFilterType } from '@/components/ItemFilter';
 import ItemGrid, { Item } from '@/components/ItemGrid';
+import UserManagement from '@/components/UserManagement';
+
+// Lista blanca de correos autorizados para el Backoffice
+const ADMIN_EMAILS = ['federicocortese54@gmail.com', 'admin@tuservidor.com'];
 
 export default function Backoffice() {
+  // Estado de Autenticación / Login
+  const [userEmail, setUserEmail] = useState<string>('');
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [loginInput, setLoginInput] = useState<string>('');
+
+  // Estado de Pestaña SPA
+  const [activeTab, setActiveTab] = useState<'items' | 'users'>('items');
+
+  // Estados de Gestión de Ítems
   const [items, setItems] = useState<Item[]>([]);
   const [types, setTypes] = useState<ItemType[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -43,8 +56,33 @@ export default function Backoffice() {
   const [formData, setFormData] = useState<FormDataState>(initialFormState);
 
   useEffect(() => {
-    fetchData();
+    // Restaurar sesión local si existe
+    const savedEmail = localStorage.getItem('bo_admin_email');
+    if (savedEmail && ADMIN_EMAILS.includes(savedEmail)) {
+      setUserEmail(savedEmail);
+      setIsAuthenticated(true);
+      fetchData();
+    }
   }, []);
+
+  const handleLogin = (e: FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = loginInput.trim().toLowerCase();
+    if (ADMIN_EMAILS.includes(cleanEmail)) {
+      localStorage.setItem('bo_admin_email', cleanEmail);
+      setUserEmail(cleanEmail);
+      setIsAuthenticated(true);
+      fetchData();
+    } else {
+      alert('Acceso denegado: Este correo no tiene permisos de administrador.');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('bo_admin_email');
+    setIsAuthenticated(false);
+    setUserEmail('');
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -78,7 +116,6 @@ export default function Backoffice() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-
     if (isSubmitting) return;
 
     if (!formData.image) {
@@ -233,56 +270,131 @@ export default function Backoffice() {
     priceValue,
   ]);
 
+  // VISTA DE LOGIN SI NO ESTÁ AUTENTICADO
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
+        <form onSubmit={handleLogin} className="bg-zinc-900 border border-zinc-800 p-8 rounded-lg max-w-md w-full shadow-xl">
+          <h2 className="text-xl font-bold mb-2 text-indigo-400">Acceso al Backoffice</h2>
+          <p className="text-sm text-zinc-400 mb-6">Ingresa un correo autorizado para continuar.</p>
+          
+          <div className="mb-4">
+            <label className="block text-xs text-zinc-400 mb-1">Correo Electrónico</label>
+            <input
+              type="email"
+              required
+              value={loginInput}
+              onChange={(e) => setLoginInput(e.target.value)}
+              placeholder="admin@ejemplo.com"
+              className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2 rounded transition-colors text-sm"
+          >
+            Ingresar
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-sans">
-      <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex justify-between items-center">
+      <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Backoffice — Gestión de Ítems</h1>
-          <p className="text-sm text-zinc-400">ABM e integración de imágenes en Base64 (UUIDv7)</p>
+          <h1 className="text-2xl font-bold">Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : 'Gestión de Usuarios'}</h1>
+          <p className="text-sm text-zinc-400">
+            {activeTab === 'items'
+              ? 'ABM e integración de imágenes en Base64'
+              : 'Administración de partidas, estadísticas y bloqueos'}
+          </p>
+        </div>
+
+        {/* NAVEGACIÓN Y ACCIONES */}
+        <div className="flex items-center gap-3">
+          <div className="bg-zinc-900 p-1 border border-zinc-800 rounded-lg flex gap-1">
+            <button
+              onClick={() => setActiveTab('items')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'items'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Ítems
+            </button>
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'users'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Usuarios
+            </button>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="text-xs bg-zinc-900 border border-zinc-800 hover:border-red-500 text-zinc-400 hover:text-red-400 px-3 py-2 rounded-lg transition-colors"
+          >
+            Salir ({userEmail.split('@')[0]})
+          </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <ItemDetail
-          editingId={editingId}
-          formData={formData}
-          types={types}
-          isSubmitting={isSubmitting}
-          setFormData={setFormData}
-          onSubmit={handleSubmit}
-          onReset={resetForm}
-        />
-
-        <section className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-lg p-5 shadow-md flex flex-col">
-          <ItemFilter
-            searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
-            selectedType={selectedType}
-            setSelectedType={setSelectedType}
-            sortBy={sortBy}
-            setSortBy={setSortBy}
-            statFilterType={statFilterType}
-            setStatFilterType={setStatFilterType}
-            statFilterValue={statFilterValue}
-            setStatFilterValue={setStatFilterValue}
-            priceCondition={priceCondition}
-            setPriceCondition={setPriceCondition}
-            priceValue={priceValue}
-            setPriceValue={setPriceValue}
+      {/* RENDERIZADO SEGÚN PESTAÑA SELECCIONADA */}
+      {activeTab === 'items' ? (
+        <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <ItemDetail
+            editingId={editingId}
+            formData={formData}
             types={types}
+            isSubmitting={isSubmitting}
+            setFormData={setFormData}
+            onSubmit={handleSubmit}
+            onReset={resetForm}
           />
 
-          <ItemGrid
-            items={filteredAndSortedItems}
-            totalItemsCount={items.length}
-            loading={loading}
-            isSubmitting={isSubmitting}
-            deletingId={deletingId}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
-        </section>
-      </main>
+          <section className="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-lg p-5 shadow-md flex flex-col">
+            <ItemFilter
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              selectedType={selectedType}
+              setSelectedType={setSelectedType}
+              sortBy={sortBy}
+              setSortBy={setSortBy}
+              statFilterType={statFilterType}
+              setStatFilterType={setStatFilterType}
+              statFilterValue={statFilterValue}
+              setStatFilterValue={setStatFilterValue}
+              priceCondition={priceCondition}
+              setPriceCondition={setPriceCondition}
+              priceValue={priceValue}
+              setPriceValue={setPriceValue}
+              types={types}
+            />
+
+            <ItemGrid
+              items={filteredAndSortedItems}
+              totalItemsCount={items.length}
+              loading={loading}
+              isSubmitting={isSubmitting}
+              deletingId={deletingId}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          </section>
+        </main>
+      ) : (
+        <main className="max-w-6xl mx-auto">
+          <UserManagement />
+        </main>
+      )}
     </div>
   );
 }

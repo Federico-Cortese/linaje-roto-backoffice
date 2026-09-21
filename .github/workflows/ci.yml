@@ -1,0 +1,32 @@
+name: Next.js Backoffice - Validar Código (CI)
+
+on:
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  lint-and-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Verificar Linter
+        run: npm run lint
+
+      - name: Verificar Tipos de TypeScript
+        run: npx tsc --noEmit
