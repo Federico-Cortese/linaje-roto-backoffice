@@ -3,17 +3,19 @@ name: Deploy y Release - Backoffice Next.js
 on:
   push:
     tags:
-      - "v*.*.*" # Se activa al subir tags como v1.0.0, v1.0.1, etc.
+      - "v*.*.*"
 
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Necesario para generar las Release Notes automáticas
+          fetch-depth: 0
 
       - name: Obtener versión del Tag
         id: get_version
@@ -25,19 +27,16 @@ jobs:
           node-version: 20
           cache: "npm"
 
-      # --- PASO DE BUILD (En el Runner de GitHub, no dentro de Docker) ---
       - name: Instalar dependencias y compilar Next.js
         run: |
           npm ci
           npm run build
 
-      # --- PASO DE DOCKER (Empaquetado ultra rápido) ---
       - name: Construir Imagen Docker etiquetada
         run: |
           docker build -t backoffice-next:${{ steps.get_version.outputs.VERSION }} .
           docker tag backoffice-next:${{ steps.get_version.outputs.VERSION }} backoffice-next:latest
 
-      # --- PASO DE RELEASE MANAGEMENT (Publicación en GitHub) ---
       - name: Publicar Release en GitHub
         uses: softprops/action-gh-release@v2
         with:
