@@ -1,25 +1,47 @@
-name: Next.js Backoffice - Generar Build (CD)
+name: Deploy y Release - Backoffice Next.js
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - "v*.*.*" # Se activa al subir tags como v1.0.0, v1.0.1, etc.
 
 jobs:
-  build-docker:
+  build-and-release:
     runs-on: ubuntu-latest
 
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
-
-      - name: Configurar Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Probar construcción de imagen Docker
-        uses: docker/build-push-action@v5
         with:
-          context: .
-          file: ./Dockerfile
-          push: false
-          tags: pasantias-bo:latest
+          fetch-depth: 0 # Necesario para generar las Release Notes automáticas
+
+      - name: Obtener versión del Tag
+        id: get_version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      # --- PASO DE BUILD (En el Runner de GitHub, no dentro de Docker) ---
+      - name: Instalar dependencias y compilar Next.js
+        run: |
+          npm ci
+          npm run build
+
+      # --- PASO DE DOCKER (Empaquetado ultra rápido) ---
+      - name: Construir Imagen Docker etiquetada
+        run: |
+          docker build -t backoffice-next:${{ steps.get_version.outputs.VERSION }} .
+          docker tag backoffice-next:${{ steps.get_version.outputs.VERSION }} backoffice-next:latest
+
+      # --- PASO DE RELEASE MANAGEMENT (Publicación en GitHub) ---
+      - name: Publicar Release en GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Release ${{ steps.get_version.outputs.VERSION }}
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
