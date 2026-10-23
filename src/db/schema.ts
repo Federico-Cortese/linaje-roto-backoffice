@@ -73,7 +73,7 @@ export const playerSavesTable = pgTable('player_saves', {
   inventoryData: jsonb('inventory_data').default([]),
 
   // === SISTEMA DE CLASES Y NIVELES DE RAMA ===
-  currentClassId: varchar('current_class_id', { length: 50 }).default('novato'),
+  currentClassId: varchar('current_class_id', { length: 50 }).default('marginado'),
   
   warriorLevel: integer('warrior_level').default(1),
   warriorExp: integer('warrior_exp').default(0),
