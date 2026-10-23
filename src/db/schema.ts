@@ -1,11 +1,14 @@
 import { pgTable, text, integer, timestamp, serial, varchar, jsonb, boolean } from 'drizzle-orm/pg-core';
 
+// ==========================================
+// 1. TIPOS E ÍTEMS
+// ==========================================
 export const itemTypes = pgTable('item_types', {
   id: serial('id').primaryKey(),
   name: varchar('name', { length: 100 }).notNull(),
 });
 
-// Alias por si alguna ruta aún importa 'typesTable'
+// Alias por compatibilidad
 export const typesTable = itemTypes;
 
 export const itemsTable = pgTable('items', {
@@ -28,34 +31,137 @@ export const itemsTable = pgTable('items', {
 
 export const items = itemsTable;
 
+// ==========================================
+// 2. USUARIOS
+// ==========================================
 export const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),
   googleId: varchar('google_id', { length: 255 }).notNull().unique(),
   email: varchar('email', { length: 255 }).notNull(),
   name: varchar('name', { length: 255 }),
   avatarUrl: text('avatar_url'),
-  isBlocked: boolean('is_blocked').default(false), // Estado de bloqueo para gestión en BO
+  isBlocked: boolean('is_blocked').default(false), // Estado de bloqueo para el Backoffice
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
+export const users = usersTable;
+
+// ==========================================
+// 3. DATOS DE GUARDADO DEL JUGADOR (EXTENDIDO)
+// ==========================================
 export const playerSavesTable = pgTable('player_saves', {
   id: serial('id').primaryKey(),
   userId: integer('user_id')
     .notNull()
     .references(() => usersTable.id, { onDelete: 'cascade' })
     .unique(),
+  
+  // Nivel general y experiencia
   level: integer('level').default(1),
-  experience: integer('experience').default(0), // Experiencia real del nivel
-  fuerza: integer('fuerza').default(10),       // Atributos directos e independientes
-  magia: integer('magia').default(10),
+  experience: integer('experience').default(0),
+  
+  // Atributos directos e independientes
+  fuerza: integer('fuerza').default(10),
+  magia: integer('magia').default(10),       // Actúa como la estadística Mente
   agilidad: integer('agilidad').default(10),
   statPoints: integer('stat_points').default(0),
+  
+  // Posición e inventario
   positionX: integer('position_x').default(0),
   positionY: integer('position_y').default(0),
   inventoryData: jsonb('inventory_data').default([]),
+
+  // === SISTEMA DE CLASES Y NIVELES DE RAMA ===
+  currentClassId: varchar('current_class_id', { length: 50 }).default('novato'),
+  
+  warriorLevel: integer('warrior_level').default(1),
+  warriorExp: integer('warrior_exp').default(0),
+  
+  mageLevel: integer('mage_level').default(1),
+  mageExp: integer('mage_exp').default(0),
+  
+  assassinLevel: integer('assassin_level').default(1),
+  assassinExp: integer('assassin_exp').default(0),
+
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
-export const users = usersTable;
 export const playerSaves = playerSavesTable;
+
+// ==========================================
+// 4. CATÁLOGO GLOBAL DE HABILIDADES (GESTIONADO EN BACKOFFICE)
+// ==========================================
+export const skillsTable = pgTable('skills', {
+  id: varchar('id', { length: 50 }).primaryKey(), // Ej: 'basico_guerrero', 'corte_sombra'
+  name: varchar('name', { length: 100 }).notNull(),
+  description: text('description'),
+  classType: varchar('class_type', { length: 20 }).notNull(), // 'guerrero' | 'mago' | 'asesino'
+  skillType: varchar('skill_type', { length: 20 }).notNull(), // 'basico' | 'tecnica' | 'magia'
+  
+  // Costos y Recompensas
+  mpCost: integer('mp_cost').default(0),
+  tpCost: integer('tp_cost').default(0),
+  tpGenerated: integer('tp_generated').default(10),
+  
+  // Escalado y Poder
+  power: integer('power').default(10),
+  scalingStat: varchar('scaling_stat', { length: 20 }).default('fuerza'), // 'fuerza' | 'magia' | 'agilidad'
+  
+  icon: text('icon'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const skills = skillsTable;
+
+// ==========================================
+// 5. NIVELES Y USOS DE HABILIDADES DEL JUGADOR
+// ==========================================
+export const playerSkillsTable = pgTable('player_skills', {
+  id: serial('id').primaryKey(),
+  playerSaveId: integer('player_save_id')
+    .notNull()
+    .references(() => playerSavesTable.id, { onDelete: 'cascade' }),
+  skillId: varchar('skill_id', { length: 50 })
+    .notNull()
+    .references(() => skillsTable.id, { onDelete: 'cascade' }),
+  currentLevel: integer('current_level').default(1), // Subida de Nivel 1 a 3
+  useCount: integer('use_count').default(0),         // Usos acumulados en el nivel actual
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const playerSkills = playerSkillsTable;
+
+// ==========================================
+// 6. MOVIMIENTOS EQUIPADOS POR EL JUGADOR
+// ==========================================
+export const playerEquippedSkillsTable = pgTable('player_equipped_skills', {
+  id: serial('id').primaryKey(),
+  playerSaveId: integer('player_save_id')
+    .notNull()
+    .references(() => playerSavesTable.id, { onDelete: 'cascade' })
+    .unique(),
+    
+  // Slot único de Ataque Básico (Obligatorio)
+  equippedBasicId: varchar('equipped_basic_id', { length: 50 })
+    .notNull()
+    .references(() => skillsTable.id),
+
+  // Slots iniciales (Disponibles desde Nivel 1)
+  equippedTechnique1Id: varchar('equipped_technique_1_id', { length: 50 })
+    .notNull()
+    .references(() => skillsTable.id),
+  equippedMagic1Id: varchar('equipped_magic_1_id', { length: 50 })
+    .notNull()
+    .references(() => skillsTable.id),
+
+  // Slots secundarios (Se desbloquean al subir de nivel, nulos al inicio)
+  equippedTechnique2Id: varchar('equipped_technique_2_id', { length: 50 })
+    .references(() => skillsTable.id),
+  equippedMagic2Id: varchar('equipped_magic_2_id', { length: 50 })
+    .references(() => skillsTable.id),
+
+  updatedAt: timestamp('updated_at').defaultNow(),
+});
+
+export const playerEquippedSkills = playerEquippedSkillsTable;

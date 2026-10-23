@@ -5,8 +5,9 @@ import ItemDetail, { ItemType, FormDataState } from '@/components/ItemDetail';
 import ItemFilter, { StatFilterType } from '@/components/ItemFilter';
 import ItemGrid, { Item } from '@/components/ItemGrid';
 import UserManagement from '@/components/UserManagement';
+import SkillManagement from '@/components/SkillManagement';
 
-// Lista blanca de correos autorizados para el Backoffice
+
 const ADMIN_EMAILS = ['federicocortese54@gmail.com', 'admin@tuservidor.com'];
 
 export default function Backoffice() {
@@ -15,8 +16,8 @@ export default function Backoffice() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [loginInput, setLoginInput] = useState<string>('');
 
-  // Estado de Pestaña SPA
-  const [activeTab, setActiveTab] = useState<'items' | 'users'>('items');
+  // Estado de Pestaña SPA (Añadido 'skills')
+  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills'>('items');
 
   // Estados de Gestión de Ítems
   const [items, setItems] = useState<Item[]>([]);
@@ -56,7 +57,6 @@ export default function Backoffice() {
   const [formData, setFormData] = useState<FormDataState>(initialFormState);
 
   useEffect(() => {
-    // Restaurar sesión local si existe
     const savedEmail = localStorage.getItem('bo_admin_email');
     if (savedEmail && ADMIN_EMAILS.includes(savedEmail)) {
       setUserEmail(savedEmail);
@@ -270,7 +270,6 @@ export default function Backoffice() {
     priceValue,
   ]);
 
-  // VISTA DE LOGIN SI NO ESTÁ AUTENTICADO
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
@@ -305,11 +304,15 @@ export default function Backoffice() {
     <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-sans">
       <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : 'Gestión de Usuarios'}</h1>
+          <h1 className="text-2xl font-bold">
+            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : 'Gestión de Habilidades'}
+          </h1>
           <p className="text-sm text-zinc-400">
             {activeTab === 'items'
               ? 'ABM e integración de imágenes en Base64'
-              : 'Administración de partidas, estadísticas y bloqueos'}
+              : activeTab === 'users'
+              ? 'Administración de partidas, estadísticas y bloqueos'
+              : 'Gestión del catálogo de técnicas, magias y básicos'}
           </p>
         </div>
 
@@ -335,6 +338,16 @@ export default function Backoffice() {
               }`}
             >
               Usuarios
+            </button>
+            <button
+              onClick={() => setActiveTab('skills')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'skills'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Habilidades
             </button>
           </div>
 
@@ -390,9 +403,13 @@ export default function Backoffice() {
             />
           </section>
         </main>
-      ) : (
+      ) : activeTab === 'users' ? (
         <main className="max-w-6xl mx-auto">
           <UserManagement />
+        </main>
+      ) : (
+        <main className="max-w-6xl mx-auto">
+          <SkillManagement />
         </main>
       )}
     </div>
