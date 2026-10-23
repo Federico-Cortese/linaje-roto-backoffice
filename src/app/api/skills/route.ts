@@ -28,6 +28,8 @@ export async function POST(req: Request) {
       tpGenerated: body.tpGenerated || 10,
       power: body.power || 10,
       scalingStat: body.scalingStat || 'fuerza', // 'fuerza' | 'magia' | 'agilidad'
+      requiredBranchLevel: body.requiredBranchLevel || 1,
+      requiredClassId: body.requiredClassId || null, // null = habilidad general
       icon: body.icon || '',
     }).returning();
 

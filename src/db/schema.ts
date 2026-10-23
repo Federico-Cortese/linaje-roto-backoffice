@@ -84,6 +84,9 @@ export const playerSavesTable = pgTable('player_saves', {
   assassinLevel: integer('assassin_level').default(1),
   assassinExp: integer('assassin_exp').default(0),
 
+  // Puntos de Técnica (se conservan entre combates, tope 200)
+  currentTp: integer('current_tp').default(0),
+
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
@@ -108,6 +111,10 @@ export const skillsTable = pgTable('skills', {
   power: integer('power').default(10),
   scalingStat: varchar('scaling_stat', { length: 20 }).default('fuerza'), // 'fuerza' | 'magia' | 'agilidad'
   
+  // Requisitos: nivel de la rama y clase exclusiva (null = habilidad general)
+  requiredBranchLevel: integer('required_branch_level').default(1),
+  requiredClassId: varchar('required_class_id', { length: 50 }),
+
   icon: text('icon'),
   createdAt: timestamp('created_at').defaultNow(),
 });
@@ -160,8 +167,47 @@ export const playerEquippedSkillsTable = pgTable('player_equipped_skills', {
     .references(() => skillsTable.id),
   equippedMagic2Id: varchar('equipped_magic_2_id', { length: 50 })
     .references(() => skillsTable.id),
+  equippedTechnique3Id: varchar('equipped_technique_3_id', { length: 50 })
+    .references(() => skillsTable.id),
+  equippedMagic3Id: varchar('equipped_magic_3_id', { length: 50 })
+    .references(() => skillsTable.id),
+  equippedTechnique4Id: varchar('equipped_technique_4_id', { length: 50 })
+    .references(() => skillsTable.id),
+  equippedMagic4Id: varchar('equipped_magic_4_id', { length: 50 })
+    .references(() => skillsTable.id),
 
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
 export const playerEquippedSkills = playerEquippedSkillsTable;
+
+// ==========================================
+// 7. CATÁLOGO DE CLASES (EVOLUCIONES)
+// ==========================================
+// tier: 0 = Marginado, 1 = primera evolución, 2 = segunda, 3 = final
+// passive_stat: hp_pct | mp_pct | atk_pct | def_pct | magic_pct | crit | evasion | tp_gain_pct | all_pct
+export const classesTable = pgTable('classes', {
+  id: varchar('id', { length: 50 }).primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  description: text('description'),
+  tier: integer('tier').notNull().default(1),
+  parentClassId: varchar('parent_class_id', { length: 50 }),
+  focusBranch: varchar('focus_branch', { length: 20 }), // 'guerrero' | 'mago' | 'asesino'
+  isSecret: boolean('is_secret').default(false),
+
+  passiveName: varchar('passive_name', { length: 100 }),
+  passiveDescription: text('passive_description'),
+  passiveStat: varchar('passive_stat', { length: 30 }),
+  passiveValue: integer('passive_value').default(0),
+
+  reqLevel: integer('req_level').default(1),
+  reqBranchLevel: integer('req_branch_level').default(1),
+  reqFuerza: integer('req_fuerza').default(0),
+  reqMagia: integer('req_magia').default(0),
+  reqAgilidad: integer('req_agilidad').default(0),
+
+  icon: text('icon'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const classes = classesTable;

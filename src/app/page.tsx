@@ -6,6 +6,7 @@ import ItemFilter, { StatFilterType } from '@/components/ItemFilter';
 import ItemGrid, { Item } from '@/components/ItemGrid';
 import UserManagement from '@/components/UserManagement';
 import SkillManagement from '@/components/SkillManagement';
+import ClassManagement from '@/components/ClassManagement';
 
 
 const ADMIN_EMAILS = ['federicocortese54@gmail.com', 'admin@tuservidor.com'];
@@ -17,7 +18,7 @@ export default function Backoffice() {
   const [loginInput, setLoginInput] = useState<string>('');
 
   // Estado de Pestaña SPA (Añadido 'skills')
-  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills'>('items');
+  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes'>('items');
 
   // Estados de Gestión de Ítems
   const [items, setItems] = useState<Item[]>([]);
@@ -305,14 +306,16 @@ export default function Backoffice() {
       <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : 'Gestión de Habilidades'}
+            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'skills' ? 'Gestión de Habilidades' : 'Gestión de Clases'}
           </h1>
           <p className="text-sm text-zinc-400">
             {activeTab === 'items'
               ? 'ABM e integración de imágenes en Base64'
               : activeTab === 'users'
               ? 'Administración de partidas, estadísticas y bloqueos'
-              : 'Gestión del catálogo de técnicas, magias y básicos'}
+              : activeTab === 'skills'
+              ? 'Gestión del catálogo de técnicas, magias y básicos'
+              : 'Árbol de evoluciones, pasivas y requisitos'}
           </p>
         </div>
 
@@ -348,6 +351,16 @@ export default function Backoffice() {
               }`}
             >
               Habilidades
+            </button>
+            <button
+              onClick={() => setActiveTab('classes')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'classes'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Clases
             </button>
           </div>
 
@@ -407,9 +420,13 @@ export default function Backoffice() {
         <main className="max-w-6xl mx-auto">
           <UserManagement />
         </main>
-      ) : (
+      ) : activeTab === 'skills' ? (
         <main className="max-w-6xl mx-auto">
           <SkillManagement />
+        </main>
+      ) : (
+        <main className="max-w-6xl mx-auto">
+          <ClassManagement />
         </main>
       )}
     </div>

@@ -14,12 +14,21 @@ export interface Skill {
   tpGenerated: number;
   power: number;
   scalingStat: string;
+  requiredBranchLevel: number;
+  requiredClassId?: string | null;
   icon?: string;
+}
+
+interface ClassOption {
+  id: string;
+  name: string;
+  tier: number;
 }
 
 export default function SkillManagement() {
   // Tipamos el estado como Skill[] para corregir el error TS2345
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [formData, setFormData] = useState({
     id: '',
@@ -32,6 +41,8 @@ export default function SkillManagement() {
     tpGenerated: 10,
     power: 10,
     scalingStat: 'fuerza',
+    requiredBranchLevel: 1,
+    requiredClassId: '',
   });
 
   const fetchSkills = async () => {
@@ -49,14 +60,21 @@ export default function SkillManagement() {
 
   useEffect(() => {
     fetchSkills();
+    fetch('/api/classes')
+      .then((res) => res.json())
+      .then((data) => Array.isArray(data) && setClassOptions(data))
+      .catch(console.error);
   }, []);
+
+  const className = (id?: string | null) =>
+    id ? classOptions.find((c) => c.id === id)?.name ?? id : 'General';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const res = await fetch('/api/skills', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(formData),
+      body: JSON.stringify({ ...formData, requiredClassId: formData.requiredClassId || null }),
     });
 
     if (res.ok) {
@@ -72,6 +90,8 @@ export default function SkillManagement() {
         tpGenerated: 10,
         power: 10,
         scalingStat: 'fuerza',
+        requiredBranchLevel: 1,
+        requiredClassId: '',
       });
     } else {
       alert('Error al guardar la habilidad');
@@ -177,6 +197,33 @@ export default function SkillManagement() {
           </div>
 
           <div>
+            <label className="block text-xs text-zinc-400 mb-1">Nivel de rama requerido</label>
+            <input
+              type="number"
+              min={1}
+              value={formData.requiredBranchLevel}
+              onChange={(e) => setFormData({ ...formData, requiredBranchLevel: Number(e.target.value) })}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Clase exclusiva</label>
+            <select
+              value={formData.requiredClassId}
+              onChange={(e) => setFormData({ ...formData, requiredClassId: e.target.value })}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+            >
+              <option value="">General (cualquier clase)</option>
+              {classOptions.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} (evolución {c.tier})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
             <label className="block text-xs text-zinc-400 mb-1">PT Generados</label>
             <input
               type="number"
@@ -222,6 +269,8 @@ export default function SkillManagement() {
                   <th className="p-2">Escala</th>
                   <th className="p-2">Costo</th>
                   <th className="p-2">Gen. PT</th>
+                  <th className="p-2">Rama Nv</th>
+                  <th className="p-2">Clase</th>
                 </tr>
               </thead>
               <tbody>
@@ -236,6 +285,8 @@ export default function SkillManagement() {
                       {s.tpCost > 0 ? `${s.tpCost} PT` : s.mpCost > 0 ? `${s.mpCost} PM` : 'Gratis'}
                     </td>
                     <td className="p-2 text-emerald-400">+{s.tpGenerated} PT</td>
+                    <td className="p-2">{s.requiredBranchLevel ?? 1}</td>
+                    <td className="p-2">{className(s.requiredClassId)}</td>
                   </tr>
                 ))}
               </tbody>
