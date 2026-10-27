@@ -10,7 +10,7 @@ const parseStat = (val: unknown): number => {
   return isNaN(num) || num < 0 ? 0 : num;
 };
 
-const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory'];
+const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory', 'material'];
 const SCALINGS = ['fuerza', 'magia', 'agilidad'];
 
 // GET: Obtener la lista completa de ítems

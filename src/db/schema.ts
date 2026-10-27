@@ -98,6 +98,7 @@ export const playerSavesTable = pgTable('player_saves', {
   gold: integer('gold').default(60),
   storyFlags: jsonb('story_flags').default({}),
   bestiary: jsonb('bestiary').default({}),
+  quests: jsonb('quests').default({}),
 
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -269,6 +270,38 @@ export const enemiesTable = pgTable('enemies', {
 });
 
 export const enemies = enemiesTable;
+
+// Botín: qué ítems suelta cada enemigo
+export const enemyDropsTable = pgTable('enemy_drops', {
+  enemyId: varchar('enemy_id', { length: 50 }).notNull().references(() => enemiesTable.id, { onDelete: 'cascade' }),
+  itemId: varchar('item_id', { length: 36 }).notNull().references(() => itemsTable.id, { onDelete: 'cascade' }),
+  chance: integer('chance').notNull().default(50),
+  minQty: integer('min_qty').notNull().default(1),
+  maxQty: integer('max_qty').notNull().default(1),
+});
+
+// ==========================================
+// MISIONES
+// ==========================================
+export const questsTable = pgTable('quests', {
+  id: varchar('id', { length: 50 }).primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  giver: varchar('giver', { length: 50 }).notNull(),
+  description: text('description'),
+  offerText: text('offer_text'),
+  progressText: text('progress_text'),
+  completeText: text('complete_text'),
+  objective: varchar('objective', { length: 20 }).notNull().default('kill'), // kill | collect
+  targetId: varchar('target_id', { length: 50 }).notNull(),
+  amount: integer('amount').notNull().default(1),
+  rewardGold: integer('reward_gold').default(0),
+  rewardXp: integer('reward_xp').default(0),
+  rewardItemId: varchar('reward_item_id', { length: 36 }),
+  rewardItemQty: integer('reward_item_qty').default(1),
+  requiredQuestId: varchar('required_quest_id', { length: 50 }),
+  minLevel: integer('min_level').default(1),
+  sortOrder: integer('sort_order').default(0),
+});
 
 // ==========================================
 // TIENDAS

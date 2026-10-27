@@ -27,7 +27,7 @@ interface UpdateItemBody {
   requiredLevel?: number | string;
 }
 
-const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory'];
+const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory', 'material'];
 const SCALINGS = ['fuerza', 'magia', 'agilidad'];
 
 // Helper para asegurar números mayores o iguales a cero

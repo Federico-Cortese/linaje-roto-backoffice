@@ -32,6 +32,7 @@ export const SLOT_LABELS: Record<string, string> = {
   legs: 'Pantalones',
   feet: 'Botas',
   accessory: 'Accesorio / anillo',
+  material: 'Material (misiones y venta)',
 };
 
 const SCALING_SHORT: Record<string, string> = { fuerza: 'STR', magia: 'INT', agilidad: 'AGI' };

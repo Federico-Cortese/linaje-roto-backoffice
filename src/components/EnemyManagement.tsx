@@ -25,11 +25,24 @@ export interface Enemy {
   isFinalBoss?: boolean | null;
   dropsFragment?: boolean | null;
   sprite?: string | null;
+  drops?: Drop[];
+}
+
+interface Drop {
+  itemId: string;
+  chance: number;
+  minQty: number;
+  maxQty: number;
+}
+
+interface CatalogItem {
+  id: string;
+  name: string;
 }
 
 const FAMILIES: Record<string, string> = {
   slime: 'Slimes', planta: 'Plantas', bestia: 'Bestias', humano: 'Humanos', no_muerto: 'No muertos',
-  constructo: 'Constructos', dragon: 'Dragones', magico: 'Seres mágicos',
+  constructo: 'Constructos', dragon: 'Dragones', magico: 'Seres mágicos', insecto: 'Insectos',
 };
 
 const TRAITS: Record<string, string> = {
@@ -39,6 +52,7 @@ const TRAITS: Record<string, string> = {
   physical_resist: 'Resiste daño físico (valor = % de reducción)',
   regen: 'Se regenera (valor = % de vida por turno)',
   tp_steal: 'Roba PT al golpear (valor = PT robados)',
+  curse: 'Maldice al golpear: hacés menos daño 2 turnos (valor = %)',
 };
 
 // Igual que en el juego: −25% por nivel que el jugador le lleva (mín. 5%), +25% por nivel que le falta (máx. ×2,5)
@@ -50,7 +64,7 @@ export function xpMultiplier(playerLevel: number, enemyLevel: number) {
 
 const EMPTY: Enemy = {
   id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12, goldReward: 5, family: 'bestia', masteryKills: 10, masteryBonus: 10,
-  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '',
+  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '', drops: [],
 };
 
 const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500';
@@ -61,6 +75,7 @@ export default function EnemyManagement() {
   const [form, setForm] = useState<Enemy>(EMPTY);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [catalog, setCatalog] = useState<CatalogItem[]>([]);
 
   const load = async () => {
     setLoading(true);
@@ -76,7 +91,16 @@ export default function EnemyManagement() {
 
   useEffect(() => {
     load();
+    fetch('/api/items')
+      .then((r) => r.json())
+      .then((d) => Array.isArray(d) && setCatalog(d.sort((a: CatalogItem, b: CatalogItem) => a.name.localeCompare(b.name))))
+      .catch(console.error);
   }, []);
+
+  const itemName = (id: string) => catalog.find((c) => c.id === id)?.name ?? id;
+  const setDrop = (i: number, patch: Partial<Drop>) => setForm((f) => ({ ...f, drops: (f.drops ?? []).map((d, j) => (j === i ? { ...d, ...patch } : d)) }));
+  const addDrop = () => setForm((f) => ({ ...f, drops: [...(f.drops ?? []), { itemId: catalog[0]?.id ?? '', chance: 50, minQty: 1, maxQty: 1 }] }));
+  const removeDrop = (i: number) => setForm((f) => ({ ...f, drops: (f.drops ?? []).filter((_, j) => j !== i) }));
 
   const byZone = useMemo(() => {
     const map: Record<string, Enemy[]> = {};
@@ -167,6 +191,35 @@ export default function EnemyManagement() {
           <label className="block text-xs text-zinc-400 mb-1">Descripción</label>
           <textarea className={`${input} h-16`} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
         </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs text-zinc-400">Botín ({(form.drops ?? []).length}) · cada ítem se tira por separado</label>
+            <button type="button" onClick={addDrop} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded">+ Agregar ítem</button>
+          </div>
+          {(form.drops ?? []).map((d, i) => (
+            <div key={i} className="grid grid-cols-12 gap-2 items-end bg-zinc-950 border border-zinc-800 rounded p-2">
+              <div className="col-span-5">
+                <label className="block text-[11px] text-zinc-500 mb-1">Ítem</label>
+                <select className={input} value={d.itemId} onChange={(e) => setDrop(i, { itemId: e.target.value })}>
+                  {catalog.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[11px] text-zinc-500 mb-1">Probabilidad %</label>
+                <input type="number" min={1} max={100} className={input} value={d.chance} onChange={(e) => setDrop(i, { chance: Number(e.target.value) })} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[11px] text-zinc-500 mb-1">Mín.</label>
+                <input type="number" min={1} className={input} value={d.minQty} onChange={(e) => setDrop(i, { minQty: Number(e.target.value) })} />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[11px] text-zinc-500 mb-1">Máx.</label>
+                <input type="number" min={1} className={input} value={d.maxQty} onChange={(e) => setDrop(i, { maxQty: Number(e.target.value) })} />
+              </div>
+              <button type="button" onClick={() => removeDrop(i)} className="col-span-1 text-xs bg-zinc-800 hover:bg-red-900 text-red-300 py-2 rounded">✕</button>
+            </div>
+          ))}
+        </div>
         <div className="flex flex-wrap gap-6 text-sm text-zinc-300">
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.isBoss} onChange={(e) => set('isBoss', e.target.checked)} /> Jefe</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.dropsFragment} onChange={(e) => set('dropsFragment', e.target.checked)} /> Da un fragmento del Cáliz</label>
@@ -192,7 +245,7 @@ export default function EnemyManagement() {
                 <thead>
                   <tr className="border-b border-zinc-800 text-zinc-400">
                     <th className="p-2">Enemigo</th><th className="p-2">Nv</th><th className="p-2">Vida</th><th className="p-2">Atq</th>
-                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Familia</th><th className="p-2">Rasgo</th><th className="p-2"></th>
+                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Botín</th><th className="p-2">Familia</th><th className="p-2">Rasgo</th><th className="p-2"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -204,7 +257,7 @@ export default function EnemyManagement() {
                         {e.dropsFragment && <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded ml-1">fragmento</span>}
                       </td>
                       <td className="p-2">{e.level}</td><td className="p-2">{e.maxHp}</td><td className="p-2">{e.attack}</td>
-                      <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td><td className="p-2 text-xs">{FAMILIES[e.family ?? 'bestia'] ?? e.family}<br /><span className="text-zinc-500">{e.masteryKills ?? 10} vict. → +{e.masteryBonus ?? 10}%</span></td>
+                      <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td><td className="p-2 text-xs">{(e.drops ?? []).map((d) => `${itemName(d.itemId)} ${d.chance}%`).join(', ') || '—'}</td><td className="p-2 text-xs">{FAMILIES[e.family ?? 'bestia'] ?? e.family}<br /><span className="text-zinc-500">{e.masteryKills ?? 10} vict. → +{e.masteryBonus ?? 10}%</span></td>
                       <td className="p-2 text-xs">{TRAITS[e.trait ?? 'none']?.split(' (')[0]}{e.traitValue ? ` (${e.traitValue})` : ''}</td>
                       <td className="p-2 text-right whitespace-nowrap">
                         <button onClick={() => edit(e)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded mr-2">Editar</button>

@@ -9,6 +9,7 @@ import SkillManagement from '@/components/SkillManagement';
 import ClassManagement from '@/components/ClassManagement';
 import EnemyManagement from '@/components/EnemyManagement';
 import ShopManagement from '@/components/ShopManagement';
+import QuestManagement from '@/components/QuestManagement';
 import LoadError, { readList } from '@/components/LoadError';
 
 
@@ -22,7 +23,7 @@ export default function Backoffice() {
 
   // Estado de Pestaña SPA (Añadido 'skills')
   const [itemsError, setItemsError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes' | 'enemies' | 'shops'>('items');
+  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes' | 'enemies' | 'shops' | 'quests'>('items');
 
   // Estados de Gestión de Ítems
   const [items, setItems] = useState<Item[]>([]);
@@ -311,7 +312,7 @@ export default function Backoffice() {
       <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'skills' ? 'Gestión de Habilidades' : activeTab === 'classes' ? 'Gestión de Clases' : activeTab === 'shops' ? 'Gestión de Tiendas' : 'Gestión de Enemigos'}
+            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'skills' ? 'Gestión de Habilidades' : activeTab === 'classes' ? 'Gestión de Clases' : activeTab === 'shops' ? 'Gestión de Tiendas' : activeTab === 'quests' ? 'Gestión de Misiones' : 'Gestión de Enemigos'}
           </h1>
           <p className="text-sm text-zinc-400">
             {activeTab === 'items'
@@ -324,6 +325,8 @@ export default function Backoffice() {
               ? 'Árbol de evoluciones, pasivas y requisitos'
               : activeTab === 'shops'
               ? 'Mercaderes de Raíz Baja y lo que vende cada uno'
+              : activeTab === 'quests'
+              ? 'Misiones, quién las da, objetivos y recompensas'
               : 'Bestiario, zonas, jefes y experiencia'}
           </p>
         </div>
@@ -391,6 +394,16 @@ export default function Backoffice() {
             >
               Tiendas
             </button>
+            <button
+              onClick={() => setActiveTab('quests')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'quests'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Misiones
+            </button>
           </div>
 
           <button
@@ -457,6 +470,10 @@ export default function Backoffice() {
       ) : activeTab === 'classes' ? (
         <main className="max-w-6xl mx-auto">
           <ClassManagement />
+        </main>
+      ) : activeTab === 'quests' ? (
+        <main className="max-w-6xl mx-auto">
+          <QuestManagement />
         </main>
       ) : activeTab === 'shops' ? (
         <main className="max-w-6xl mx-auto">

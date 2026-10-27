@@ -174,7 +174,9 @@ export default function ItemDetail({
           </div>
         </div>
         <p className="text-[11px] text-zinc-500 -mt-2">
-          {formData.equipSlot === 'none'
+          {formData.equipSlot === 'material'
+            ? 'Material: no se usa ni se equipa. Lo sueltan los enemigos y sirve para misiones o para vender.'
+            : formData.equipSlot === 'none'
             ? 'Poción / consumible: Vida y Maná son lo que recupera al usarse.'
             : formData.equipSlot === 'weapon'
               ? 'Arma: su Ataque suma completo a las habilidades que escalan con esa estadística y la mitad al resto.'
