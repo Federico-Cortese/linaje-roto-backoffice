@@ -34,10 +34,20 @@ export async function POST(req: Request) {
       scalingStat: body.scalingStat || 'fuerza', // 'fuerza' | 'magia' | 'agilidad'
       requiredBranchLevel: body.requiredBranchLevel || 1,
       requiredClassId: body.requiredClassId || null, // null = habilidad general
-      effectType: body.effectType || 'none',
+      effectType: Array.isArray(body.effects) && body.effects[0]?.type ? body.effects[0].type : body.effectType || 'none',
       effectValue: Number(body.effectValue) || 0,
       effectTurns: Number(body.effectTurns) || 0,
       hits: Math.max(1, Number(body.hits) || 1),
+      category: ['ofensiva', 'estado', 'potenciacion', 'recuperacion'].includes(body.category) ? body.category : 'ofensiva',
+      effects: Array.isArray(body.effects)
+        ? body.effects
+            .filter((e: { type?: string }) => e && typeof e.type === 'string' && e.type !== '')
+            .map((e: { type: string; value?: number; turns?: number }) => ({
+              type: e.type,
+              value: Math.max(0, Number(e.value) || 0),
+              turns: Math.max(0, Number(e.turns) || 0),
+            }))
+        : [],
       icon: body.icon || '',
     };
 
@@ -47,6 +57,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json(saved[0], { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: 'Error al crear la habilidad' }, { status: 500 });
+    return NextResponse.json({ error: 'Error al crear la habilidad', details: dbErrorMessage(error) }, { status: 500 });
   }
 }

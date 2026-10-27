@@ -133,6 +133,12 @@ export const skillsTable = pgTable('skills', {
   effectTurns: integer('effect_turns').default(0),
   hits: integer('hits').default(1),
 
+  // Tipo de habilidad y efectos combinables (sql/006)
+  // ofensiva | estado | potenciacion | recuperacion
+  category: varchar('category', { length: 20 }).default('ofensiva'),
+  // [{ type: 'veneno', value: 9, turns: 3 }, ...]
+  effects: jsonb('effects').$type<{ type: string; value?: number; turns?: number }[]>().default([]),
+
   icon: text('icon'),
   createdAt: timestamp('created_at').defaultNow(),
 });
