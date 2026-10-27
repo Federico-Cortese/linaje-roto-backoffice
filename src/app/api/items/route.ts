@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dbErrorMessage } from '@/lib/dbError';
 import { db } from '@/db';
 import { itemsTable, itemTypes } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -43,7 +44,7 @@ export async function GET() {
     return NextResponse.json(items);
   } catch (error) {
     console.error('Error en GET /api/items:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+    const errorMessage = dbErrorMessage(error);
 
     return NextResponse.json(
       { error: 'Error al obtener los ítems', details: errorMessage },
@@ -90,7 +91,7 @@ export async function POST(request: Request) {
     return NextResponse.json(newItem[0], { status: 201 });
   } catch (error) {
     console.error('Error en POST /api/items:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+    const errorMessage = dbErrorMessage(error);
 
     return NextResponse.json(
       { error: 'Error al crear el ítem', details: errorMessage },

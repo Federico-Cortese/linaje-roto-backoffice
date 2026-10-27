@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dbErrorMessage } from '@/lib/dbError';
 import { db } from '@/db';
 import { itemsTable, itemTypes } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -74,7 +75,7 @@ export async function GET(request: Request, { params }: ParamsProps) {
     return NextResponse.json(item[0]);
   } catch (error) {
     console.error('Error en GET /api/items/[id]:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+    const errorMessage = dbErrorMessage(error);
 
     return NextResponse.json(
       { error: 'Error al obtener el ítem', details: errorMessage },
@@ -124,7 +125,7 @@ export async function PUT(request: Request, { params }: ParamsProps) {
     return NextResponse.json(updatedItem[0]);
   } catch (error) {
     console.error('Error en PUT /api/items/[id]:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+    const errorMessage = dbErrorMessage(error);
 
     return NextResponse.json(
       { error: 'Error al actualizar el ítem', details: errorMessage },
@@ -150,7 +151,7 @@ export async function DELETE(request: Request, { params }: ParamsProps) {
     return NextResponse.json({ message: 'Ítem eliminado con éxito', id: deletedItem[0].id });
   } catch (error) {
     console.error('Error en DELETE /api/items/[id]:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+    const errorMessage = dbErrorMessage(error);
 
     return NextResponse.json(
       { error: 'Error al eliminar el ítem', details: errorMessage },

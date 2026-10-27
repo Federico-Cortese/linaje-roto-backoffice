@@ -8,6 +8,7 @@ import UserManagement from '@/components/UserManagement';
 import SkillManagement from '@/components/SkillManagement';
 import ClassManagement from '@/components/ClassManagement';
 import EnemyManagement from '@/components/EnemyManagement';
+import LoadError, { readList } from '@/components/LoadError';
 
 
 const ADMIN_EMAILS = ['federicocortese54@gmail.com', 'admin@tuservidor.com'];
@@ -19,6 +20,7 @@ export default function Backoffice() {
   const [loginInput, setLoginInput] = useState<string>('');
 
   // Estado de Pestaña SPA (Añadido 'skills')
+  const [itemsError, setItemsError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes' | 'enemies'>('items');
 
   // Estados de Gestión de Ítems
@@ -92,18 +94,13 @@ export default function Backoffice() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      setItemsError(null);
       const [resItems, resTypes] = await Promise.all([
         fetch('/api/items'),
         fetch('/api/types'),
       ]);
-
-      if (!resItems.ok || !resTypes.ok) {
-        console.error('Error al consultar la API:', resItems.status, resTypes.status);
-        return;
-      }
-
-      const dataItems: Item[] = await resItems.json();
-      const dataTypes: ItemType[] = await resTypes.json();
+      const dataItems = await readList<Item>(resItems);
+      const dataTypes = await readList<ItemType>(resTypes);
 
       setItems(Array.isArray(dataItems) ? dataItems : []);
       const loadedTypes = Array.isArray(dataTypes) ? dataTypes : [];
@@ -113,7 +110,7 @@ export default function Backoffice() {
         setFormData((prev) => ({ ...prev, typeId: loadedTypes[0].id }));
       }
     } catch (error) {
-      console.error('Error al cargar datos:', error);
+      setItemsError(error instanceof Error ? error.message : String(error));
     } finally {
       setLoading(false);
     }
@@ -393,6 +390,7 @@ export default function Backoffice() {
       </header>
 
       {/* RENDERIZADO SEGÚN PESTAÑA SELECCIONADA */}
+      {activeTab === 'items' && <div className="max-w-6xl mx-auto mb-4"><LoadError message={itemsError} onRetry={fetchData} /></div>}
       {activeTab === 'items' ? (
         <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
           <ItemDetail

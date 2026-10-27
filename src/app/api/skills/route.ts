@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dbErrorMessage } from '@/lib/dbError';
 import { db } from '@/db';
 import { skillsTable } from '@/db/schema';
 
@@ -9,7 +10,7 @@ export async function GET() {
     return NextResponse.json(allSkills);
   } catch (error) {
     return NextResponse.json(
-      { error: 'Error al obtener habilidades', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener habilidades', details: dbErrorMessage(error) },
       { status: 500 }
     );
   }

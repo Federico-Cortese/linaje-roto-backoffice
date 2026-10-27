@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { dbErrorMessage } from '@/lib/dbError';
 import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { classesTable } from '@/db/schema';
@@ -40,7 +41,7 @@ export async function GET() {
   } catch (error) {
     console.error(error);
     return NextResponse.json(
-      { error: 'Error al obtener clases', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener clases', details: dbErrorMessage(error) },
       { status: 500 }
     );
   }
