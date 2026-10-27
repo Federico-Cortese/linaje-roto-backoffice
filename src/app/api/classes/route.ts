@@ -26,6 +26,8 @@ function toRow(body: Record<string, unknown>) {
     reqFuerza: num(body.reqFuerza),
     reqMagia: num(body.reqMagia),
     reqAgilidad: num(body.reqAgilidad),
+    reqFragments: num(body.reqFragments),
+    unlockMode: body.unlockMode === 'event' ? 'event' : 'evolution',
     icon: str(body.icon),
   };
 }

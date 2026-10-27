@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, serial, varchar, jsonb, boolean } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, timestamp, serial, varchar, jsonb, boolean, real } from 'drizzle-orm/pg-core';
 
 // ==========================================
 // 1. TIPOS E ÍTEMS
@@ -87,6 +87,9 @@ export const playerSavesTable = pgTable('player_saves', {
   // Puntos de Técnica (se conservan entre combates, tope 200)
   currentTp: integer('current_tp').default(0),
 
+  // Fragmentos del Cáliz obtenidos (ids de jefes vencidos)
+  fragments: jsonb('fragments').default([]),
+
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
@@ -114,6 +117,12 @@ export const skillsTable = pgTable('skills', {
   // Requisitos: nivel de la rama y clase exclusiva (null = habilidad general)
   requiredBranchLevel: integer('required_branch_level').default(1),
   requiredClassId: varchar('required_class_id', { length: 50 }),
+
+  // Efecto en combate: none | multi_hit | debuff_def | debuff_atk | buff_atk | buff_def | buff_atk_def | heal | poison | stun | lifesteal
+  effectType: varchar('effect_type', { length: 20 }).default('none'),
+  effectValue: integer('effect_value').default(0), // % de probabilidad (stun) o porcentaje (lifesteal)
+  effectTurns: integer('effect_turns').default(0),
+  hits: integer('hits').default(1),
 
   icon: text('icon'),
   createdAt: timestamp('created_at').defaultNow(),
@@ -205,9 +214,38 @@ export const classesTable = pgTable('classes', {
   reqFuerza: integer('req_fuerza').default(0),
   reqMagia: integer('req_magia').default(0),
   reqAgilidad: integer('req_agilidad').default(0),
+  reqFragments: integer('req_fragments').default(0),
+  unlockMode: varchar('unlock_mode', { length: 20 }).default('evolution'), // evolution | event
 
   icon: text('icon'),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
 export const classes = classesTable;
+
+// ==========================================
+// 8. CATÁLOGO DE ENEMIGOS
+// ==========================================
+// trait: none | double_attack | poison_attack | physical_resist | regen | tp_steal
+export const enemiesTable = pgTable('enemies', {
+  id: varchar('id', { length: 50 }).primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  description: text('description'),
+  level: integer('level').notNull().default(1),
+  maxHp: integer('max_hp').notNull().default(30),
+  attack: integer('attack').notNull().default(10),
+  defense: integer('defense').notNull().default(0),
+  evasion: real('evasion').notNull().default(5),
+  critChance: real('crit_chance').notNull().default(3),
+  xpReward: integer('xp_reward').notNull().default(10),
+  trait: varchar('trait', { length: 30 }).default('none'),
+  traitValue: integer('trait_value').default(0),
+  zoneId: varchar('zone_id', { length: 50 }),
+  isBoss: boolean('is_boss').default(false),
+  isFinalBoss: boolean('is_final_boss').default(false),
+  dropsFragment: boolean('drops_fragment').default(false),
+  sprite: text('sprite'),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
+export const enemies = enemiesTable;

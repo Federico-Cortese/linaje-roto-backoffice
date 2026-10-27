@@ -1,0 +1,201 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+
+export interface Enemy {
+  id: string;
+  name: string;
+  description?: string | null;
+  level: number;
+  maxHp: number;
+  attack: number;
+  defense: number;
+  evasion: number;
+  critChance: number;
+  xpReward: number;
+  trait?: string | null;
+  traitValue?: number | null;
+  zoneId?: string | null;
+  isBoss?: boolean | null;
+  isFinalBoss?: boolean | null;
+  dropsFragment?: boolean | null;
+  sprite?: string | null;
+}
+
+const TRAITS: Record<string, string> = {
+  none: 'Sin rasgo',
+  double_attack: 'Ataca dos veces',
+  poison_attack: 'Envenena al golpear (valor = % de su ataque por turno)',
+  physical_resist: 'Resiste daño físico (valor = % de reducción)',
+  regen: 'Se regenera (valor = % de vida por turno)',
+  tp_steal: 'Roba PT al golpear (valor = PT robados)',
+};
+
+// Igual que en el juego: −25% por nivel que el jugador le lleva (mín. 5%), +25% por nivel que le falta (máx. ×2,5)
+export function xpMultiplier(playerLevel: number, enemyLevel: number) {
+  const diff = playerLevel - enemyLevel;
+  if (diff > 0) return Math.max(0.05, Math.pow(0.75, diff));
+  return Math.min(2.5, 1 + 0.25 * -diff);
+}
+
+const EMPTY: Enemy = {
+  id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12,
+  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '',
+};
+
+const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500';
+
+export default function EnemyManagement() {
+  const [enemies, setEnemies] = useState<Enemy[]>([]);
+  const [form, setForm] = useState<Enemy>(EMPTY);
+  const [editing, setEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/enemies');
+      const data = await res.json();
+      if (Array.isArray(data)) setEnemies(data);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const byZone = useMemo(() => {
+    const map: Record<string, Enemy[]> = {};
+    for (const e of enemies) (map[e.zoneId || 'sin zona'] ??= []).push(e);
+    return map;
+  }, [enemies]);
+
+  const set = <K extends keyof Enemy>(key: K, value: Enemy[K]) => setForm((f) => ({ ...f, [key]: value }));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await fetch('/api/enemies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+    if (res.ok) {
+      setForm(EMPTY);
+      setEditing(false);
+      load();
+    } else {
+      alert((await res.json().catch(() => ({}))).error ?? 'Error al guardar el enemigo');
+    }
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm(`¿Borrar el enemigo "${id}"?`)) return;
+    const res = await fetch(`/api/enemies?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) load();
+  };
+
+  const edit = (e: Enemy) => {
+    setForm({ ...EMPTY, ...e });
+    setEditing(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const numField = (label: string, key: 'level' | 'maxHp' | 'attack' | 'defense' | 'evasion' | 'critChance' | 'xpReward' | 'traitValue', step = 1) => (
+    <div>
+      <label className="block text-xs text-zinc-400 mb-1">{label}</label>
+      <input type="number" step={step} className={input} value={form[key] ?? 0} onChange={(e) => set(key, Number(e.target.value))} />
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <form onSubmit={submit} className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-4 text-zinc-100">
+        <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">{editing ? `Editar enemigo: ${form.name}` : 'Registrar nuevo enemigo'}</h2>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">ID único</label>
+            <input className={`${input} font-mono`} placeholder="ej: lobo_sarnoso" value={form.id} disabled={editing} onChange={(e) => set('id', e.target.value)} required />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Nombre</label>
+            <input className={input} value={form.name} onChange={(e) => set('name', e.target.value)} required />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Zona (id)</label>
+            <input className={`${input} font-mono`} placeholder="ej: bosque_susurrante" value={form.zoneId ?? ''} onChange={(e) => set('zoneId', e.target.value)} />
+          </div>
+          {numField('Nivel', 'level')}
+          {numField('Vida', 'maxHp')}
+          {numField('Ataque', 'attack')}
+          {numField('Defensa', 'defense')}
+          {numField('Evasión %', 'evasion', 0.5)}
+          {numField('Crítico %', 'critChance', 0.5)}
+          {numField('XP base', 'xpReward')}
+          <div className="md:col-span-2">
+            <label className="block text-xs text-zinc-400 mb-1">Rasgo de combate</label>
+            <select className={input} value={form.trait ?? 'none'} onChange={(e) => set('trait', e.target.value)}>
+              {Object.entries(TRAITS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+          {numField('Valor del rasgo', 'traitValue')}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Sprite (ruta en el juego)</label>
+            <input className={`${input} font-mono`} placeholder="res://assets/enemies/slime.png" value={form.sprite ?? ''} onChange={(e) => set('sprite', e.target.value)} />
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Descripción</label>
+          <textarea className={`${input} h-16`} value={form.description ?? ''} onChange={(e) => set('description', e.target.value)} />
+        </div>
+        <div className="flex flex-wrap gap-6 text-sm text-zinc-300">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.isBoss} onChange={(e) => set('isBoss', e.target.checked)} /> Jefe</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.dropsFragment} onChange={(e) => set('dropsFragment', e.target.checked)} /> Da un fragmento del Cáliz</label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.isFinalBoss} onChange={(e) => set('isFinalBoss', e.target.checked)} /> Jefe final (despierta al Héroe)</label>
+        </div>
+        <p className="text-xs text-zinc-500">
+          XP real según el nivel del jugador: {[form.level - 2, form.level, form.level + 2].filter((l) => l >= 1)
+            .map((l) => `Nv ${l}: ${Math.round(form.xpReward * xpMultiplier(l, form.level))}`).join(' · ')}
+        </p>
+        <div className="flex gap-3">
+          <button type="submit" className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2 rounded text-sm">{editing ? 'Guardar cambios' : 'Guardar enemigo'}</button>
+          {editing && <button type="button" onClick={() => { setForm(EMPTY); setEditing(false); }} className="text-sm text-zinc-400 hover:text-zinc-200 px-3">Cancelar</button>}
+        </div>
+      </form>
+
+      <div className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-6">
+        <h2 className="text-lg font-bold text-zinc-100">Bestiario ({enemies.length} enemigos)</h2>
+        {loading ? <p className="text-zinc-500 text-sm">Cargando enemigos...</p> : Object.entries(byZone).map(([zone, list]) => (
+          <div key={zone}>
+            <h3 className="text-sm font-semibold text-indigo-300 mb-2 font-mono">{zone}</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-zinc-300 text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-zinc-800 text-zinc-400">
+                    <th className="p-2">Enemigo</th><th className="p-2">Nv</th><th className="p-2">Vida</th><th className="p-2">Atq</th>
+                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Rasgo</th><th className="p-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {list.map((e) => (
+                    <tr key={e.id} className="border-b border-zinc-800/60 hover:bg-zinc-800/40">
+                      <td className="p-2">
+                        <span className="font-semibold text-white">{e.name}</span>{' '}
+                        {e.isBoss && <span className="text-xs bg-red-500/20 text-red-300 px-2 py-0.5 rounded ml-1">{e.isFinalBoss ? 'jefe final' : 'jefe'}</span>}
+                        {e.dropsFragment && <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded ml-1">fragmento</span>}
+                      </td>
+                      <td className="p-2">{e.level}</td><td className="p-2">{e.maxHp}</td><td className="p-2">{e.attack}</td>
+                      <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td>
+                      <td className="p-2 text-xs">{TRAITS[e.trait ?? 'none']?.split(' (')[0]}{e.traitValue ? ` (${e.traitValue})` : ''}</td>
+                      <td className="p-2 text-right whitespace-nowrap">
+                        <button onClick={() => edit(e)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded mr-2">Editar</button>
+                        <button onClick={() => remove(e.id)} className="text-xs bg-zinc-800 hover:bg-red-900 text-red-300 px-3 py-1.5 rounded">Borrar</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

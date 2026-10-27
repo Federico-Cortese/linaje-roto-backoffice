@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
 
-    const newSkill = await db.insert(skillsTable).values({
+    const row = {
       id: body.id,                 // Ej: 'warrior_basic', 'fireball'
       name: body.name,
       description: body.description,
@@ -30,10 +30,18 @@ export async function POST(req: Request) {
       scalingStat: body.scalingStat || 'fuerza', // 'fuerza' | 'magia' | 'agilidad'
       requiredBranchLevel: body.requiredBranchLevel || 1,
       requiredClassId: body.requiredClassId || null, // null = habilidad general
+      effectType: body.effectType || 'none',
+      effectValue: Number(body.effectValue) || 0,
+      effectTurns: Number(body.effectTurns) || 0,
+      hits: Math.max(1, Number(body.hits) || 1),
       icon: body.icon || '',
-    }).returning();
+    };
 
-    return NextResponse.json(newSkill[0], { status: 201 });
+    // Crea o actualiza si el id ya existe
+    const { id, ...rest } = row;
+    const saved = await db.insert(skillsTable).values(row).onConflictDoUpdate({ target: skillsTable.id, set: rest }).returning();
+
+    return NextResponse.json(saved[0], { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: 'Error al crear la habilidad' }, { status: 500 });
   }

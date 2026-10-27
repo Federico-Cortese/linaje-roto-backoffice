@@ -16,8 +16,45 @@ export interface Skill {
   scalingStat: string;
   requiredBranchLevel: number;
   requiredClassId?: string | null;
+  effectType?: string | null;
+  effectValue?: number | null;
+  effectTurns?: number | null;
+  hits?: number | null;
   icon?: string;
 }
+
+const EFFECTS: Record<string, string> = {
+  none: 'Solo daño',
+  multi_hit: 'Varios golpes',
+  debuff_def: 'Baja la defensa enemiga',
+  debuff_atk: 'Baja el ataque enemigo',
+  buff_atk: 'Sube tu ataque (sin daño)',
+  buff_def: 'Sube tu defensa (sin daño)',
+  buff_atk_def: 'Sube ataque y defensa (sin daño)',
+  heal: 'Cura (sin daño)',
+  poison: 'Veneno / quemadura',
+  stun: 'Puede aturdir (valor = % de probabilidad)',
+  lifesteal: 'Roba vida (valor = % del daño)',
+};
+
+const EMPTY_FORM = {
+  id: '',
+  name: '',
+  description: '',
+  classType: 'guerrero',
+  skillType: 'basico',
+  mpCost: 0,
+  tpCost: 0,
+  tpGenerated: 10,
+  power: 10,
+  scalingStat: 'fuerza',
+  requiredBranchLevel: 1,
+  requiredClassId: '',
+  effectType: 'none',
+  effectValue: 0,
+  effectTurns: 0,
+  hits: 1,
+};
 
 interface ClassOption {
   id: string;
@@ -30,20 +67,23 @@ export default function SkillManagement() {
   const [skills, setSkills] = useState<Skill[]>([]);
   const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [formData, setFormData] = useState({
-    id: '',
-    name: '',
-    description: '',
-    classType: 'guerrero',
-    skillType: 'basico',
-    mpCost: 0,
-    tpCost: 0,
-    tpGenerated: 10,
-    power: 10,
-    scalingStat: 'fuerza',
-    requiredBranchLevel: 1,
-    requiredClassId: '',
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [editing, setEditing] = useState(false);
+
+  const editSkill = (s: Skill) => {
+    setFormData({
+      ...EMPTY_FORM,
+      ...s,
+      description: s.description ?? '',
+      requiredClassId: s.requiredClassId ?? '',
+      effectType: s.effectType ?? 'none',
+      effectValue: s.effectValue ?? 0,
+      effectTurns: s.effectTurns ?? 0,
+      hits: s.hits ?? 1,
+    });
+    setEditing(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const fetchSkills = async () => {
     setLoading(true);
@@ -79,20 +119,8 @@ export default function SkillManagement() {
 
     if (res.ok) {
       fetchSkills();
-      setFormData({
-        id: '',
-        name: '',
-        description: '',
-        classType: 'guerrero',
-        skillType: 'basico',
-        mpCost: 0,
-        tpCost: 0,
-        tpGenerated: 10,
-        power: 10,
-        scalingStat: 'fuerza',
-        requiredBranchLevel: 1,
-        requiredClassId: '',
-      });
+      setFormData(EMPTY_FORM);
+      setEditing(false);
     } else {
       alert('Error al guardar la habilidad');
     }
@@ -102,7 +130,7 @@ export default function SkillManagement() {
     <div className="space-y-6">
       {/* Formulario de Alta */}
       <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-4 text-zinc-100">
-        <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">Registrar Nueva Habilidad</h2>
+        <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">{editing ? `Editar habilidad: ${formData.name}` : 'Registrar Nueva Habilidad'}</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
@@ -110,6 +138,7 @@ export default function SkillManagement() {
             <input
               placeholder="ej: warrior_basic"
               value={formData.id}
+              disabled={editing}
               onChange={(e) => setFormData({ ...formData, id: e.target.value })}
               className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500 font-mono"
               required
@@ -223,6 +252,35 @@ export default function SkillManagement() {
             </select>
           </div>
 
+          <div className="md:col-span-2">
+            <label className="block text-xs text-zinc-400 mb-1">Efecto en combate</label>
+            <select
+              value={formData.effectType}
+              onChange={(e) => setFormData({ ...formData, effectType: e.target.value })}
+              className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500"
+            >
+              {Object.entries(EFFECTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Valor %</label>
+              <input type="number" value={formData.effectValue} onChange={(e) => setFormData({ ...formData, effectValue: Number(e.target.value) })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Turnos</label>
+              <input type="number" value={formData.effectTurns} onChange={(e) => setFormData({ ...formData, effectTurns: Number(e.target.value) })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">Golpes</label>
+              <input type="number" min={1} value={formData.hits} onChange={(e) => setFormData({ ...formData, hits: Number(e.target.value) })}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs text-zinc-400 mb-1">PT Generados</label>
             <input
@@ -248,8 +306,13 @@ export default function SkillManagement() {
           type="submit"
           className="bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-2 rounded text-sm transition-colors"
         >
-          Guardar Habilidad
+          {editing ? 'Guardar cambios' : 'Guardar Habilidad'}
         </button>
+        {editing && (
+          <button type="button" onClick={() => { setFormData(EMPTY_FORM); setEditing(false); }} className="ml-3 text-sm text-zinc-400 hover:text-zinc-200">
+            Cancelar
+          </button>
+        )}
       </form>
 
       {/* Tabla de Habilidades Cargadas */}
@@ -271,6 +334,8 @@ export default function SkillManagement() {
                   <th className="p-2">Gen. PT</th>
                   <th className="p-2">Rama Nv</th>
                   <th className="p-2">Clase</th>
+                  <th className="p-2">Efecto</th>
+                  <th className="p-2"></th>
                 </tr>
               </thead>
               <tbody>
@@ -287,6 +352,10 @@ export default function SkillManagement() {
                     <td className="p-2 text-emerald-400">+{s.tpGenerated} PT</td>
                     <td className="p-2">{s.requiredBranchLevel ?? 1}</td>
                     <td className="p-2">{className(s.requiredClassId)}</td>
+                    <td className="p-2 text-xs">{EFFECTS[s.effectType ?? 'none']?.split(' (')[0]}{(s.hits ?? 1) > 1 ? ` ×${s.hits}` : ''}{s.effectTurns ? ` · ${s.effectTurns}t` : ''}</td>
+                    <td className="p-2 text-right">
+                      <button onClick={() => editSkill(s)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded">Editar</button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

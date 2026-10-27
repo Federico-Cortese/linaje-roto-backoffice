@@ -19,6 +19,8 @@ export interface GameClass {
   reqFuerza?: number | null;
   reqMagia?: number | null;
   reqAgilidad?: number | null;
+  reqFragments?: number | null;
+  unlockMode?: string | null;
 }
 
 const PASSIVES: Record<string, string> = {
@@ -42,7 +44,7 @@ const BRANCHES: Record<string, { label: string; color: string }> = {
 const EMPTY: GameClass = {
   id: '', name: '', description: '', tier: 1, parentClassId: 'marginado', focusBranch: 'guerrero', isSecret: false,
   passiveName: '', passiveDescription: '', passiveStat: 'atk_pct', passiveValue: 10,
-  reqLevel: 10, reqBranchLevel: 3, reqFuerza: 0, reqMagia: 0, reqAgilidad: 0,
+  reqLevel: 10, reqBranchLevel: 3, reqFuerza: 0, reqMagia: 0, reqAgilidad: 0, reqFragments: 1, unlockMode: 'evolution',
 };
 
 const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500';
@@ -128,7 +130,7 @@ export default function ClassManagement() {
             </div>
           </div>
           <div className="text-xs text-zinc-400">
-            Nv {c.reqLevel ?? 1} · Rama {c.reqBranchLevel ?? 1}
+            {c.unlockMode === 'event' ? 'Por evento · ' : ''}Nv {c.reqLevel ?? 1} · Rama {c.reqBranchLevel ?? 1} · {c.reqFragments ?? 0} frag.
             {(c.reqFuerza ?? 0) > 0 && ` · FUE ${c.reqFuerza}`}
             {(c.reqMagia ?? 0) > 0 && ` · MEN ${c.reqMagia}`}
             {(c.reqAgilidad ?? 0) > 0 && ` · AGI ${c.reqAgilidad}`}
@@ -214,6 +216,17 @@ export default function ClassManagement() {
           <div>
             <label className="block text-xs text-zinc-400 mb-1">Nivel de la rama requerido</label>
             <input type="number" min={1} className={input} value={form.reqBranchLevel ?? 1} onChange={(e) => set('reqBranchLevel', Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Fragmentos del Cáliz requeridos</label>
+            <input type="number" min={0} className={input} value={form.reqFragments ?? 0} onChange={(e) => set('reqFragments', Number(e.target.value))} />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Cómo se obtiene</label>
+            <select className={input} value={form.unlockMode ?? 'evolution'} onChange={(e) => set('unlockMode', e.target.value)}>
+              <option value="evolution">Evolucionando desde el menú</option>
+              <option value="event">Por un evento de la historia</option>
+            </select>
           </div>
           <div className="grid grid-cols-3 gap-2 md:col-span-2">
             {(['reqFuerza', 'reqMagia', 'reqAgilidad'] as const).map((key, i) => (

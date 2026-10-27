@@ -7,6 +7,7 @@ import ItemGrid, { Item } from '@/components/ItemGrid';
 import UserManagement from '@/components/UserManagement';
 import SkillManagement from '@/components/SkillManagement';
 import ClassManagement from '@/components/ClassManagement';
+import EnemyManagement from '@/components/EnemyManagement';
 
 
 const ADMIN_EMAILS = ['federicocortese54@gmail.com', 'admin@tuservidor.com'];
@@ -18,7 +19,7 @@ export default function Backoffice() {
   const [loginInput, setLoginInput] = useState<string>('');
 
   // Estado de Pestaña SPA (Añadido 'skills')
-  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes'>('items');
+  const [activeTab, setActiveTab] = useState<'items' | 'users' | 'skills' | 'classes' | 'enemies'>('items');
 
   // Estados de Gestión de Ítems
   const [items, setItems] = useState<Item[]>([]);
@@ -306,7 +307,7 @@ export default function Backoffice() {
       <header className="max-w-6xl mx-auto mb-8 border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">
-            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'skills' ? 'Gestión de Habilidades' : 'Gestión de Clases'}
+            Backoffice — {activeTab === 'items' ? 'Gestión de Ítems' : activeTab === 'users' ? 'Gestión de Usuarios' : activeTab === 'skills' ? 'Gestión de Habilidades' : activeTab === 'classes' ? 'Gestión de Clases' : 'Gestión de Enemigos'}
           </h1>
           <p className="text-sm text-zinc-400">
             {activeTab === 'items'
@@ -315,7 +316,9 @@ export default function Backoffice() {
               ? 'Administración de partidas, estadísticas y bloqueos'
               : activeTab === 'skills'
               ? 'Gestión del catálogo de técnicas, magias y básicos'
-              : 'Árbol de evoluciones, pasivas y requisitos'}
+              : activeTab === 'classes'
+              ? 'Árbol de evoluciones, pasivas y requisitos'
+              : 'Bestiario, zonas, jefes y experiencia'}
           </p>
         </div>
 
@@ -361,6 +364,16 @@ export default function Backoffice() {
               }`}
             >
               Clases
+            </button>
+            <button
+              onClick={() => setActiveTab('enemies')}
+              className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                activeTab === 'enemies'
+                  ? 'bg-indigo-600 text-white'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              Enemigos
             </button>
           </div>
 
@@ -424,9 +437,13 @@ export default function Backoffice() {
         <main className="max-w-6xl mx-auto">
           <SkillManagement />
         </main>
-      ) : (
+      ) : activeTab === 'classes' ? (
         <main className="max-w-6xl mx-auto">
           <ClassManagement />
+        </main>
+      ) : (
+        <main className="max-w-6xl mx-auto">
+          <EnemyManagement />
         </main>
       )}
     </div>
