@@ -18,7 +18,23 @@ export interface Item {
   mp: number;
   passiveEffect?: string | null;
   description?: string | null;
+  equipSlot?: string | null;
+  scalingStat?: string | null;
+  requiredLevel?: number | null;
 }
+
+export const SLOT_LABELS: Record<string, string> = {
+  none: 'No equipable',
+  weapon: 'Arma (mano)',
+  shield: 'Escudo (mano izq.)',
+  head: 'Casco',
+  chest: 'Pechera',
+  legs: 'Pantalones',
+  feet: 'Botas',
+  accessory: 'Accesorio / anillo',
+};
+
+const SCALING_SHORT: Record<string, string> = { fuerza: 'STR', magia: 'INT', agilidad: 'AGI' };
 
 interface ItemGridProps {
   items: Item[];
@@ -116,6 +132,13 @@ export default function ItemGrid({
                           <span className="text-xs bg-zinc-800 px-2 py-0.5 rounded border border-zinc-700">
                             {item.typeName || 'Sin tipo'}
                           </span>
+                          {item.equipSlot && item.equipSlot !== 'none' && (
+                            <div className="mt-1 text-[10px] text-zinc-400">
+                              {SLOT_LABELS[item.equipSlot] ?? item.equipSlot}
+                              {item.scalingStat && <span className="ml-1 text-indigo-300">· escala {SCALING_SHORT[item.scalingStat] ?? item.scalingStat}</span>}
+                              {(item.requiredLevel ?? 1) > 1 && <span className="ml-1 text-amber-300">· Nv {item.requiredLevel}</span>}
+                            </div>
+                          )}
                         </td>
                         <td className="p-2.5 text-xs text-zinc-400">
                           <div className="flex flex-wrap gap-x-2 gap-y-1">

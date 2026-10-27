@@ -26,6 +26,11 @@ export const itemsTable = pgTable('items', {
   hp: integer('hp').default(0),
   mp: integer('mp').default(0),
   passiveEffect: text('passive_effect'),
+  // weapon | shield | head | chest | legs | feet | accessory | none
+  equipSlot: varchar('equip_slot', { length: 20 }).default('none'),
+  // fuerza | magia | agilidad (solo armas)
+  scalingStat: varchar('scaling_stat', { length: 20 }),
+  requiredLevel: integer('required_level').default(1),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
@@ -89,6 +94,7 @@ export const playerSavesTable = pgTable('player_saves', {
 
   // Fragmentos del Cáliz obtenidos (ids de jefes vencidos)
   fragments: jsonb('fragments').default([]),
+  equipment: jsonb('equipment').default({}),
 
   updatedAt: timestamp('updated_at').defaultNow(),
 });

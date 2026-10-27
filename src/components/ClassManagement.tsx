@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import LoadError, { readList } from './LoadError';
 
 export interface GameClass {
   id: string;
@@ -51,6 +52,7 @@ const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-
 
 export default function ClassManagement() {
   const [classes, setClasses] = useState<GameClass[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState<GameClass>(EMPTY);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -58,9 +60,10 @@ export default function ClassManagement() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/classes');
-      const data = await res.json();
-      if (Array.isArray(data)) setClasses(data);
+      setLoadError(null);
+      setClasses(await readList(await fetch('/api/classes')));
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -154,6 +157,7 @@ export default function ClassManagement() {
 
   return (
     <div className="space-y-6">
+      <LoadError message={loadError} onRetry={load} />
       <form onSubmit={submit} className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-4 text-zinc-100">
         <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">
           {editing ? `Editar clase: ${form.name}` : 'Registrar nueva clase'}

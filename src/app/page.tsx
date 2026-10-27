@@ -54,6 +54,9 @@ export default function Backoffice() {
     mp: 0,
     passiveEffect: '',
     description: '',
+    equipSlot: 'none',
+    scalingStat: '',
+    requiredLevel: 1,
   };
 
   const [formData, setFormData] = useState<FormDataState>(initialFormState);
@@ -183,6 +186,9 @@ export default function Backoffice() {
       mp: item.mp || 0,
       passiveEffect: item.passiveEffect || '',
       description: item.description || '',
+      equipSlot: item.equipSlot || 'none',
+      scalingStat: item.scalingStat || '',
+      requiredLevel: item.requiredLevel || 1,
     });
   };
 

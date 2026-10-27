@@ -1,6 +1,7 @@
 'use client';
 
 import React, { ChangeEvent, FormEvent } from 'react';
+import { SLOT_LABELS } from './ItemGrid';
 
 export interface ItemType {
   id: number;
@@ -21,6 +22,9 @@ export interface FormDataState {
   mp: number | string;
   passiveEffect: string;
   description: string;
+  equipSlot: string;
+  scalingStat: string;
+  requiredLevel: number | string;
 }
 
 interface ItemDetailProps {
@@ -122,6 +126,60 @@ export default function ItemDetail({
             />
           </div>
         </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          <div className="col-span-1">
+            <label className="block text-xs font-medium text-zinc-400 mb-1">Se equipa en</label>
+            <select
+              disabled={isSubmitting}
+              value={formData.equipSlot}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  equipSlot: e.target.value,
+                  scalingStat: e.target.value === 'weapon' ? formData.scalingStat || 'fuerza' : '',
+                })
+              }
+              className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-500 disabled:opacity-50"
+            >
+              {Object.entries(SLOT_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>{label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-400 mb-1">Escala con</label>
+            <select
+              disabled={isSubmitting || formData.equipSlot !== 'weapon'}
+              value={formData.scalingStat}
+              onChange={(e) => setFormData({ ...formData, scalingStat: e.target.value })}
+              className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1.5 text-sm focus:outline-none focus:border-indigo-500 disabled:opacity-40"
+            >
+              <option value="">—</option>
+              <option value="fuerza">Fuerza</option>
+              <option value="magia">Mente (magia)</option>
+              <option value="agilidad">Agilidad</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-zinc-400 mb-1">Nivel mínimo</label>
+            <input
+              type="number"
+              min="1"
+              disabled={isSubmitting}
+              value={formData.requiredLevel}
+              onChange={(e) => handleNumberChange('requiredLevel', e.target.value)}
+              className="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1.5 text-sm text-center disabled:opacity-50"
+            />
+          </div>
+        </div>
+        <p className="text-[11px] text-zinc-500 -mt-2">
+          {formData.equipSlot === 'none'
+            ? 'Poción / consumible: Vida y Maná son lo que recupera al usarse.'
+            : formData.equipSlot === 'weapon'
+              ? 'Arma: su Ataque suma completo a las habilidades que escalan con esa estadística y la mitad al resto.'
+              : 'Equipable: Vida y Maná suben el máximo mientras está puesto.'}
+        </p>
 
         <div>
           <label className="block text-xs font-medium text-zinc-400 mb-1">Sprite / Imagen</label>

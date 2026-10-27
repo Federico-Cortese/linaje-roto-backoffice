@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import LoadError, { readList } from './LoadError';
 
 export interface Enemy {
   id: string;
@@ -47,6 +48,7 @@ const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-
 
 export default function EnemyManagement() {
   const [enemies, setEnemies] = useState<Enemy[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [form, setForm] = useState<Enemy>(EMPTY);
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -54,9 +56,10 @@ export default function EnemyManagement() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/enemies');
-      const data = await res.json();
-      if (Array.isArray(data)) setEnemies(data);
+      setLoadError(null);
+      setEnemies(await readList(await fetch('/api/enemies')));
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -107,6 +110,7 @@ export default function EnemyManagement() {
 
   return (
     <div className="space-y-6">
+      <LoadError message={loadError} onRetry={load} />
       <form onSubmit={submit} className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-4 text-zinc-100">
         <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">{editing ? `Editar enemigo: ${form.name}` : 'Registrar nuevo enemigo'}</h2>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

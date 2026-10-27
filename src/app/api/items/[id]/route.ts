@@ -21,7 +21,13 @@ interface UpdateItemBody {
   mp?: number | string;
   passiveEffect?: string | null;
   description?: string | null;
+  equipSlot?: string;
+  scalingStat?: string | null;
+  requiredLevel?: number | string;
 }
+
+const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory'];
+const SCALINGS = ['fuerza', 'magia', 'agilidad'];
 
 // Helper para asegurar números mayores o iguales a cero
 const parseStat = (val: number | string | undefined): number | undefined => {
@@ -51,6 +57,9 @@ export async function GET(request: Request, { params }: ParamsProps) {
         hp: itemsTable.hp,
         mp: itemsTable.mp,
         passiveEffect: itemsTable.passiveEffect,
+        equipSlot: itemsTable.equipSlot,
+        scalingStat: itemsTable.scalingStat,
+        requiredLevel: itemsTable.requiredLevel,
         description: itemsTable.description,
         createdAt: itemsTable.createdAt,
       })
@@ -95,6 +104,14 @@ export async function PUT(request: Request, { params }: ParamsProps) {
         hp: parseStat(body.hp),
         mp: parseStat(body.mp),
         passiveEffect: body.passiveEffect,
+        equipSlot: body.equipSlot === undefined ? undefined : SLOTS.includes(body.equipSlot) ? body.equipSlot : 'none',
+        scalingStat:
+          body.equipSlot === undefined
+            ? undefined
+            : body.equipSlot === 'weapon' && body.scalingStat && SCALINGS.includes(body.scalingStat)
+              ? body.scalingStat
+              : null,
+        requiredLevel: body.requiredLevel === undefined ? undefined : Math.max(1, parseStat(body.requiredLevel) ?? 1),
         description: body.description,
       })
       .where(eq(itemsTable.id, id))

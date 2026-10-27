@@ -8,7 +8,10 @@ export async function GET() {
     const allSkills = await db.select().from(skillsTable);
     return NextResponse.json(allSkills);
   } catch (error) {
-    return NextResponse.json({ error: 'Error al obtener habilidades' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Error al obtener habilidades', details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
   }
 }
 

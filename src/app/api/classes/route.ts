@@ -39,7 +39,10 @@ export async function GET() {
     return NextResponse.json(all);
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Error al obtener clases' }, { status: 500 });
+    return NextResponse.json(
+      { error: 'Error al obtener clases', details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
   }
 }
 

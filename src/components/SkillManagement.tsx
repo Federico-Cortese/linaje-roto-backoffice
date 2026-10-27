@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import LoadError, { readList } from './LoadError';
 
 // Interfaz TypeScript para las habilidades
 export interface Skill {
@@ -65,6 +66,7 @@ interface ClassOption {
 export default function SkillManagement() {
   // Tipamos el estado como Skill[] para corregir el error TS2345
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [formData, setFormData] = useState(EMPTY_FORM);
@@ -88,11 +90,11 @@ export default function SkillManagement() {
   const fetchSkills = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/skills');
-      const data = await res.json();
-      if (Array.isArray(data)) setSkills(data);
+      setLoadError(null);
+      setSkills(await readList(await fetch('/api/skills')));
     } catch (e) {
       console.error(e);
+      setLoadError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(false);
     }
@@ -128,6 +130,7 @@ export default function SkillManagement() {
 
   return (
     <div className="space-y-6">
+      <LoadError message={loadError} onRetry={fetchSkills} />
       {/* Formulario de Alta */}
       <form onSubmit={handleSubmit} className="bg-zinc-900 border border-zinc-800 p-6 rounded-lg shadow-md space-y-4 text-zinc-100">
         <h2 className="text-lg font-bold border-b border-zinc-800 pb-2 text-indigo-400">{editing ? `Editar habilidad: ${formData.name}` : 'Registrar Nueva Habilidad'}</h2>

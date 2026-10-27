@@ -9,6 +9,9 @@ const parseStat = (val: unknown): number => {
   return isNaN(num) || num < 0 ? 0 : num;
 };
 
+const SLOTS = ['none', 'weapon', 'shield', 'head', 'chest', 'legs', 'feet', 'accessory'];
+const SCALINGS = ['fuerza', 'magia', 'agilidad'];
+
 // GET: Obtener la lista completa de ítems
 export async function GET() {
   try {
@@ -28,6 +31,9 @@ export async function GET() {
         hp: itemsTable.hp,
         mp: itemsTable.mp,
         passiveEffect: itemsTable.passiveEffect,
+        equipSlot: itemsTable.equipSlot,
+        scalingStat: itemsTable.scalingStat,
+        requiredLevel: itemsTable.requiredLevel,
         description: itemsTable.description,
         createdAt: itemsTable.createdAt,
       })
@@ -74,6 +80,9 @@ export async function POST(request: Request) {
         hp: parseStat(body.hp),
         mp: parseStat(body.mp),
         passiveEffect: body.passiveEffect || null,
+        equipSlot: SLOTS.includes(body.equipSlot) ? body.equipSlot : 'none',
+        scalingStat: body.equipSlot === 'weapon' && SCALINGS.includes(body.scalingStat) ? body.scalingStat : null,
+        requiredLevel: Math.max(1, parseStat(body.requiredLevel)),
         description: body.description || null,
       })
       .returning();
