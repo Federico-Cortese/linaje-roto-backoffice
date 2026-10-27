@@ -15,6 +15,9 @@ export interface Enemy {
   critChance: number;
   xpReward: number;
   goldReward?: number | null;
+  family?: string | null;
+  masteryKills?: number | null;
+  masteryBonus?: number | null;
   trait?: string | null;
   traitValue?: number | null;
   zoneId?: string | null;
@@ -23,6 +26,11 @@ export interface Enemy {
   dropsFragment?: boolean | null;
   sprite?: string | null;
 }
+
+const FAMILIES: Record<string, string> = {
+  slime: 'Slimes', planta: 'Plantas', bestia: 'Bestias', humano: 'Humanos', no_muerto: 'No muertos',
+  constructo: 'Constructos', dragon: 'Dragones', magico: 'Seres mágicos',
+};
 
 const TRAITS: Record<string, string> = {
   none: 'Sin rasgo',
@@ -41,7 +49,7 @@ export function xpMultiplier(playerLevel: number, enemyLevel: number) {
 }
 
 const EMPTY: Enemy = {
-  id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12, goldReward: 5,
+  id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12, goldReward: 5, family: 'bestia', masteryKills: 10, masteryBonus: 10,
   trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '',
 };
 
@@ -102,7 +110,7 @@ export default function EnemyManagement() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const numField = (label: string, key: 'level' | 'maxHp' | 'attack' | 'defense' | 'evasion' | 'critChance' | 'xpReward' | 'goldReward' | 'traitValue', step = 1) => (
+  const numField = (label: string, key: 'level' | 'maxHp' | 'attack' | 'defense' | 'evasion' | 'critChance' | 'xpReward' | 'goldReward' | 'masteryKills' | 'masteryBonus' | 'traitValue', step = 1) => (
     <div>
       <label className="block text-xs text-zinc-400 mb-1">{label}</label>
       <input type="number" step={step} className={input} value={form[key] ?? 0} onChange={(e) => set(key, Number(e.target.value))} />
@@ -135,6 +143,14 @@ export default function EnemyManagement() {
           {numField('Crítico %', 'critChance', 0.5)}
           {numField('XP base', 'xpReward')}
           {numField('Oro', 'goldReward')}
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Familia (bestiario)</label>
+            <select className={input} value={form.family ?? 'bestia'} onChange={(e) => set('family', e.target.value)}>
+              {Object.entries(FAMILIES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </select>
+          </div>
+          {numField('Victorias para dominarlo', 'masteryKills')}
+          {numField('Bonus de daño a su familia %', 'masteryBonus')}
           <div className="md:col-span-2">
             <label className="block text-xs text-zinc-400 mb-1">Rasgo de combate</label>
             <select className={input} value={form.trait ?? 'none'} onChange={(e) => set('trait', e.target.value)}>
@@ -176,7 +192,7 @@ export default function EnemyManagement() {
                 <thead>
                   <tr className="border-b border-zinc-800 text-zinc-400">
                     <th className="p-2">Enemigo</th><th className="p-2">Nv</th><th className="p-2">Vida</th><th className="p-2">Atq</th>
-                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Rasgo</th><th className="p-2"></th>
+                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Familia</th><th className="p-2">Rasgo</th><th className="p-2"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,7 +204,7 @@ export default function EnemyManagement() {
                         {e.dropsFragment && <span className="text-xs bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded ml-1">fragmento</span>}
                       </td>
                       <td className="p-2">{e.level}</td><td className="p-2">{e.maxHp}</td><td className="p-2">{e.attack}</td>
-                      <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td>
+                      <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td><td className="p-2 text-xs">{FAMILIES[e.family ?? 'bestia'] ?? e.family}<br /><span className="text-zinc-500">{e.masteryKills ?? 10} vict. → +{e.masteryBonus ?? 10}%</span></td>
                       <td className="p-2 text-xs">{TRAITS[e.trait ?? 'none']?.split(' (')[0]}{e.traitValue ? ` (${e.traitValue})` : ''}</td>
                       <td className="p-2 text-right whitespace-nowrap">
                         <button onClick={() => edit(e)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded mr-2">Editar</button>

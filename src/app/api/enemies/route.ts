@@ -28,6 +28,9 @@ function toRow(body: Record<string, unknown>) {
     dropsFragment: Boolean(body.dropsFragment),
     sprite: str(body.sprite),
     goldReward: Math.max(0, num(body.goldReward, 5)),
+    family: str(body.family) ?? 'bestia',
+    masteryKills: Math.max(1, num(body.masteryKills, 10)),
+    masteryBonus: Math.max(0, num(body.masteryBonus, 10)),
   };
 }
 

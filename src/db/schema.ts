@@ -97,6 +97,7 @@ export const playerSavesTable = pgTable('player_saves', {
   equipment: jsonb('equipment').default({}),
   gold: integer('gold').default(60),
   storyFlags: jsonb('story_flags').default({}),
+  bestiary: jsonb('bestiary').default({}),
 
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -254,6 +255,10 @@ export const enemiesTable = pgTable('enemies', {
   dropsFragment: boolean('drops_fragment').default(false),
   sprite: text('sprite'),
   goldReward: integer('gold_reward').default(5),
+  // Bestiario: familia y cuántas victorias hacen falta para dominarlo (+% de daño a su familia)
+  family: varchar('family', { length: 20 }).default('bestia'),
+  masteryKills: integer('mastery_kills').default(10),
+  masteryBonus: integer('mastery_bonus').default(10),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
