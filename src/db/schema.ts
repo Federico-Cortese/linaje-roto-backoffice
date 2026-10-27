@@ -95,6 +95,8 @@ export const playerSavesTable = pgTable('player_saves', {
   // Fragmentos del Cáliz obtenidos (ids de jefes vencidos)
   fragments: jsonb('fragments').default([]),
   equipment: jsonb('equipment').default({}),
+  gold: integer('gold').default(60),
+  storyFlags: jsonb('story_flags').default({}),
 
   updatedAt: timestamp('updated_at').defaultNow(),
 });
@@ -251,7 +253,27 @@ export const enemiesTable = pgTable('enemies', {
   isFinalBoss: boolean('is_final_boss').default(false),
   dropsFragment: boolean('drops_fragment').default(false),
   sprite: text('sprite'),
+  goldReward: integer('gold_reward').default(5),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
 export const enemies = enemiesTable;
+
+// ==========================================
+// TIENDAS
+// ==========================================
+export const shopsTable = pgTable('shops', {
+  id: varchar('id', { length: 50 }).primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  keeper: varchar('keeper', { length: 100 }),
+  greeting: text('greeting'),
+  classFocus: varchar('class_focus', { length: 20 }), // guerrero | mago | asesino | null (general)
+  sortOrder: integer('sort_order').default(0),
+});
+
+export const shopItemsTable = pgTable('shop_items', {
+  shopId: varchar('shop_id', { length: 50 }).notNull().references(() => shopsTable.id, { onDelete: 'cascade' }),
+  itemId: varchar('item_id', { length: 36 }).notNull().references(() => itemsTable.id, { onDelete: 'cascade' }),
+  price: integer('price'), // null = valor del ítem
+  sortOrder: integer('sort_order').default(0),
+});

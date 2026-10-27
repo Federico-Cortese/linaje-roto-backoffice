@@ -27,6 +27,7 @@ function toRow(body: Record<string, unknown>) {
     isFinalBoss: Boolean(body.isFinalBoss),
     dropsFragment: Boolean(body.dropsFragment),
     sprite: str(body.sprite),
+    goldReward: Math.max(0, num(body.goldReward, 5)),
   };
 }
 

@@ -36,6 +36,12 @@ const EFFECTS: Record<string, string> = {
   poison: 'Veneno / quemadura',
   stun: 'Puede aturdir (valor = % de probabilidad)',
   lifesteal: 'Roba vida (valor = % del daño)',
+  mana_drain: 'Roba maná (valor = % del daño)',
+  mp_restore: 'Recupera maná (valor = % del máximo, sin daño)',
+  buff_magic: 'Potencia tus magias (valor = % de daño, sin daño)',
+  buff_evasion: 'Sube tu evasión (valor = %, sin daño)',
+  buff_crit: 'Sube tu crítico (valor = %, sin daño)',
+  buff_evasion_crit: 'Sube evasión y crítico (valor = %, sin daño)',
 };
 
 const EMPTY_FORM = {
