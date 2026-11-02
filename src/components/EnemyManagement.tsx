@@ -50,6 +50,7 @@ const TRAITS: Record<string, string> = {
   double_attack: 'Ataca dos veces',
   poison_attack: 'Envenena al golpear (valor = % de su ataque por turno)',
   physical_resist: 'Resiste daño físico (valor = % de reducción)',
+  magic_resist: 'Resiste la magia (valor = % de reducción)',
   regen: 'Se regenera (valor = % de vida por turno)',
   tp_steal: 'Roba PT al golpear (valor = PT robados)',
   curse: 'Maldice al golpear: hacés menos daño 2 turnos (valor = %)',

@@ -40,6 +40,12 @@ const GIVERS: Record<string, string> = {
   gaspar: 'Gaspar (buhonero, Paso del Cuervo)',
   tadeo: 'Abuelo Tadeo (Paso del Cuervo)',
   lina: 'Lina (refugiada, Paso del Cuervo)',
+  fen_archivo: 'Fen (campamento, Archivo del Astro)',
+  ozias: 'Ozías, el fantasma (Archivo del Astro)',
+  mora: 'Mora (refugio, Barrios de la Niebla)',
+  alba: 'Sor Alba (refugio, Barrios de la Niebla)',
+  pip: 'Pip (Barrios de la Niebla)',
+  nilo_niebla: 'Nilo (Barrios de la Niebla)',
 };
 
 const EMPTY: Quest = {

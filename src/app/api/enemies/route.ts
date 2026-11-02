@@ -4,7 +4,7 @@ import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { enemiesTable, enemyDropsTable } from '@/db/schema';
 
-const TRAITS = ['none', 'double_attack', 'poison_attack', 'physical_resist', 'regen', 'tp_steal', 'curse'];
+const TRAITS = ['none', 'double_attack', 'poison_attack', 'physical_resist', 'magic_resist', 'regen', 'tp_steal', 'curse'];
 
 function toRow(body: Record<string, unknown>) {
   const num = (v: unknown, def = 0) => (v === '' || v === undefined || v === null || Number.isNaN(Number(v)) ? def : Number(v));
