@@ -35,6 +35,11 @@ const GIVERS: Record<string, string> = {
   aldeano: 'Aldeano (Raíz Baja)',
   aldeana: 'Aldeana (Raíz Baja)',
   ilse: 'Ilse (Pantano Lodazal)',
+  tora: 'Tora (posada, Paso del Cuervo)',
+  brida: 'Brida (fragua, Paso del Cuervo)',
+  gaspar: 'Gaspar (buhonero, Paso del Cuervo)',
+  tadeo: 'Abuelo Tadeo (Paso del Cuervo)',
+  lina: 'Lina (refugiada, Paso del Cuervo)',
 };
 
 const EMPTY: Quest = {
