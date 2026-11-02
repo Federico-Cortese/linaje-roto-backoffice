@@ -217,6 +217,7 @@ export default function SkillManagement() {
               <option value="basico">Ataque básico</option>
               <option value="tecnica">Técnica (gasta PT)</option>
               <option value="magia">Magia (gasta PM)</option>
+              <option value="ulti">Ulti (viene con la clase; 100+ PT, gasta todos)</option>
             </select>
           </div>
           <div>
@@ -231,6 +232,7 @@ export default function SkillManagement() {
               <option value="fuerza">Fuerza</option>
               <option value="magia">Mente / Magia</option>
               <option value="agilidad">Agilidad</option>
+              <option value="todas">Todas (Héroe)</option>
             </select>
           </div>
           <div>

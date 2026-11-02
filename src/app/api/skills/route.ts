@@ -26,7 +26,7 @@ export async function POST(req: Request) {
       name: body.name,
       description: body.description,
       classType: body.classType,   // 'guerrero' | 'mago' | 'asesino'
-      skillType: body.skillType,   // 'basico' | 'tecnica' | 'magia'
+      skillType: body.skillType,   // 'basico' | 'tecnica' | 'magia' | 'ulti'
       mpCost: body.mpCost || 0,
       tpCost: body.tpCost || 0,
       tpGenerated: body.tpGenerated || 10,

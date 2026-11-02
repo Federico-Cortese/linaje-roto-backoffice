@@ -113,7 +113,7 @@ export const skillsTable = pgTable('skills', {
   name: varchar('name', { length: 100 }).notNull(),
   description: text('description'),
   classType: varchar('class_type', { length: 20 }).notNull(), // 'guerrero' | 'mago' | 'asesino'
-  skillType: varchar('skill_type', { length: 20 }).notNull(), // 'basico' | 'tecnica' | 'magia'
+  skillType: varchar('skill_type', { length: 20 }).notNull(), // 'basico' | 'tecnica' | 'magia' | 'ulti'
   
   // Costos y Recompensas
   mpCost: integer('mp_cost').default(0),
