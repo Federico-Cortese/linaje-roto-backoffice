@@ -1,46 +1,65 @@
-name: Deploy y Release - Backoffice Next.js
+name: Deploy - Backoffice Next.js (ECR + EKS)
 
+# Al pushear un tag v1.2.3: construye la imagen, la sube a ECR,
+# actualiza el backoffice en EKS y publica el release en GitHub.
 on:
   push:
     tags:
       - "v*.*.*"
 
-jobs:
-  build-and-release:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+env:
+  AWS_REGION: us-east-2
+  ECR_REPOSITORY: linaje-backoffice
+  EKS_CLUSTER: linaje-roto
+  K8S_NAMESPACE: linaje
+  K8S_DEPLOYMENT: backoffice
+  K8S_CONTAINER: backoffice
 
+permissions:
+  contents: write # release de GitHub
+  id-token: write # login a AWS sin claves guardadas (OIDC)
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
     steps:
       - name: Descargar código
         uses: actions/checkout@v4
+
+      - name: Obtener versión del tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
+
+      - name: Entrar a AWS
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          fetch-depth: 0
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
 
-      - name: Obtener versión del Tag
-        id: get_version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
+      - name: Entrar a ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Configurar Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: "npm"
-
-      - name: Instalar dependencias y compilar Next.js
+      - name: Construir y subir la imagen
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.version.outputs.VERSION }}
         run: |
-          npm ci
-          npm run build
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
-      - name: Construir Imagen Docker etiquetada
+      - name: Actualizar el backoffice en EKS
         run: |
-          docker build -t backoffice-next:${{ steps.get_version.outputs.VERSION }} .
-          docker tag backoffice-next:${{ steps.get_version.outputs.VERSION }} backoffice-next:latest
+          aws eks update-kubeconfig --name "$EKS_CLUSTER" --region "$AWS_REGION"
+          if kubectl -n "$K8S_NAMESPACE" get deployment "$K8S_DEPLOYMENT" >/dev/null 2>&1; then
+            kubectl -n "$K8S_NAMESPACE" set image deployment/"$K8S_DEPLOYMENT" "$K8S_CONTAINER=$IMAGE"
+            kubectl -n "$K8S_NAMESPACE" rollout status deployment/"$K8S_DEPLOYMENT" --timeout=5m
+          else
+            echo "El deployment todavía no existe: la imagen quedó en ECR. Aplicá los manifiestos de pasantias-infra."
+          fi
 
-      - name: Publicar Release en GitHub
+      - name: Publicar release en GitHub
         uses: softprops/action-gh-release@v2
         with:
-          name: Release ${{ steps.get_version.outputs.VERSION }}
+          name: Release ${{ steps.version.outputs.VERSION }}
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

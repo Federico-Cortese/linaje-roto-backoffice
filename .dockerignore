@@ -1,0 +1,8 @@
+# Nunca meter credenciales en la imagen
+.env
+.env.*
+.git
+.github
+node_modules
+.next
+tsconfig.tsbuildinfo
