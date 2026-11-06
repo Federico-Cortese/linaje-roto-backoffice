@@ -329,6 +329,11 @@ export default function Backoffice() {
               ? 'Misiones, quién las da, objetivos y recompensas'
               : 'Bestiario, zonas, jefes y experiencia'}
           </p>
+          <form action="/api/auth/logout" method="post" className="mt-2">
+            <button type="submit" className="text-xs text-zinc-400 hover:text-zinc-100 underline">
+              Cerrar sesión
+            </button>
+          </form>
         </div>
 
         {/* NAVEGACIÓN Y ACCIONES */}
