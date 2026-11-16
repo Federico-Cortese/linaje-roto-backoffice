@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { accessConfig, verifyAccessToken } from '@/lib/cloudflareAccess';
 import { SESSION_COOKIE, loginConfigured, readSession } from '@/lib/session';
+import { proxySecret, viaProxy } from '@/lib/proxySecret';
 
-// Dos cerraduras antes de cada página y cada /api del backoffice:
+// Antes de cada página y cada /api del backoffice:
+//  0. Que el pedido venga del Worker de Cloudflare (secreto PROXY_SECRET).
 //  1. Cloudflare Access: el token que deja Cloudflare tiene que ser válido.
 //  2. Usuario y contraseña propios del backoffice (sesión en una cookie firmada).
 // En desarrollo (npm run dev), lo que no esté configurado se saltea para poder trabajar local.
@@ -14,10 +16,23 @@ function deny(status: number, message: string) {
   return NextResponse.json({ error: message }, { status });
 }
 
+// Redirección a la dirección pública: detrás del Worker, la URL interna es *.run.app.
+// PUBLIC_HOST (linajeroto-admin.wasabi.net.ar) lo carga Pulumi; en local se usa la del pedido.
+function redirectTo(path: string, request: NextRequest) {
+  const host = (process.env.PUBLIC_HOST ?? '').trim();
+  const base = host ? `https://${host}` : request.url;
+  return NextResponse.redirect(new URL(path, base));
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname === '/api/health') return NextResponse.next();
   const production = process.env.NODE_ENV === 'production';
+
+  // 0. Solo a través del Worker de Cloudflare
+  if (proxySecret() && !viaProxy(request.headers)) {
+    return deny(403, 'Entrá al backoffice desde su dirección pública');
+  }
 
   // 1. Cloudflare Access
   const cfg = accessConfig();
@@ -43,7 +58,7 @@ export async function proxy(request: NextRequest) {
   const user = await readSession(request.cookies.get(SESSION_COOKIE)?.value);
   if (!user) {
     if (pathname.startsWith('/api/')) return deny(401, 'Iniciá sesión en el backoffice');
-    return NextResponse.redirect(new URL('/login', request.url));
+    return redirectTo('/login', request);
   }
   return NextResponse.next();
 }

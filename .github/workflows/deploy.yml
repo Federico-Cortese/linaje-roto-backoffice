@@ -1,23 +1,20 @@
-name: Deploy - Backoffice Next.js (ECR + EKS)
+name: Deploy - Backoffice Next.js (Cloud Run)
 
-# Al pushear un tag v1.2.3: construye la imagen, la sube a ECR,
-# actualiza el backoffice en EKS y publica el release en GitHub.
+# Al pushear un tag v1.2.3: construye la imagen, la sube a Artifact Registry,
+# publica la versión nueva en Cloud Run y crea el release en GitHub.
 on:
   push:
     tags:
       - "v*.*.*"
 
 env:
-  AWS_REGION: us-east-2
-  ECR_REPOSITORY: linaje-backoffice
-  EKS_CLUSTER: linaje-roto
-  K8S_NAMESPACE: linaje
-  K8S_DEPLOYMENT: backoffice
-  K8S_CONTAINER: backoffice
+  REGION: us-east1
+  SERVICE: linaje-backoffice
+  IMAGE_NAME: backoffice
 
 permissions:
   contents: write # release de GitHub
-  id-token: write # login a AWS sin claves guardadas (OIDC)
+  id-token: write # login a Google Cloud sin claves guardadas (Workload Identity Federation)
 
 jobs:
   build-and-deploy:
@@ -30,33 +27,31 @@ jobs:
         id: version
         run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
 
-      - name: Entrar a AWS
-        uses: aws-actions/configure-aws-credentials@v4
+      - name: Entrar a Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
 
-      - name: Entrar a ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+      - name: Instalar gcloud
+        uses: google-github-actions/setup-gcloud@v2
 
       - name: Construir y subir la imagen
         env:
-          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.version.outputs.VERSION }}
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+          VERSION: ${{ steps.version.outputs.VERSION }}
         run: |
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/linaje/$IMAGE_NAME:$VERSION"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
 
-      - name: Actualizar el backoffice en EKS
+      - name: Publicar en Cloud Run
         run: |
-          aws eks update-kubeconfig --name "$EKS_CLUSTER" --region "$AWS_REGION"
-          if kubectl -n "$K8S_NAMESPACE" get deployment "$K8S_DEPLOYMENT" >/dev/null 2>&1; then
-            kubectl -n "$K8S_NAMESPACE" set image deployment/"$K8S_DEPLOYMENT" "$K8S_CONTAINER=$IMAGE"
-            kubectl -n "$K8S_NAMESPACE" rollout status deployment/"$K8S_DEPLOYMENT" --timeout=5m
-          else
-            echo "El deployment todavía no existe: la imagen quedó en ECR. Aplicá los manifiestos de pasantias-infra."
-          fi
+          gcloud run services update "$SERVICE" --region "$REGION" --image "$IMAGE" --quiet
+          echo "Publicado: $(gcloud run services describe "$SERVICE" --region "$REGION" --format='value(status.url)')"
 
       - name: Publicar release en GitHub
         uses: softprops/action-gh-release@v2

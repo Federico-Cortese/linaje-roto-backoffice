@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { verifyPassword } from '@/lib/password';
+import { clientIp } from '@/lib/proxySecret';
 import { ADMIN_USER, SESSION_COOKIE, SESSION_HOURS, createSession, loginConfigured } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -9,14 +10,6 @@ export const dynamic = 'force-dynamic';
 const MAX_FAILS = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const fails = new Map<string, { count: number; since: number }>();
-
-function clientIp(req: NextRequest): string {
-  return (
-    req.headers.get('cf-connecting-ip') ??
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ??
-    'local'
-  );
-}
 
 function sameText(a: string, b: string): boolean {
   const x = Buffer.from(a);
@@ -28,7 +21,7 @@ export async function POST(req: NextRequest) {
   if (!loginConfigured()) {
     return NextResponse.json({ error: 'El login del backoffice no está configurado' }, { status: 503 });
   }
-  const ip = clientIp(req);
+  const ip = clientIp(req.headers);
   const now = Date.now();
   const f = fails.get(ip);
   if (f && now - f.since < WINDOW_MS && f.count >= MAX_FAILS) {
