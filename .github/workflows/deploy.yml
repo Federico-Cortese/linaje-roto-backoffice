@@ -8,7 +8,7 @@ on:
       - "v*.*.*"
 
 env:
-  REGION: us-east1
+  REGION: southamerica-east1
   SERVICE: linaje-backoffice
   IMAGE_NAME: backoffice
 
