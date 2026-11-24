@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { verifyPassword } from '@/lib/password';
 import { clientIp } from '@/lib/proxySecret';
-import { ADMIN_USER, SESSION_COOKIE, SESSION_HOURS, createSession, loginConfigured } from '@/lib/session';
+import { SESSION_COOKIE, SESSION_HOURS, adminUsers, createSession, loginConfigured } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,9 +39,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 });
   }
 
-  const okUser = sameText(user, ADMIN_USER);
-  const okPass = password.length > 0 && password.length <= 512 &&
-    (await verifyPassword(password, process.env.BO_ADMIN_PASSWORD_HASH ?? ''));
+  // Busca el usuario comparando contra todos (sin cortar antes) y, si no existe, verifica
+  // igual contra un hash cualquiera: así la respuesta tarda lo mismo exista o no el usuario.
+  const users = adminUsers();
+  let match: string | null = null;
+  for (const name of users.keys()) {
+    if (sameText(user, name)) match = name;
+  }
+  const hash = users.get(match ?? '') ?? users.values().next().value ?? '';
+  const okPass = password.length > 0 && password.length <= 512 && (await verifyPassword(password, hash));
+  const okUser = match !== null;
 
   if (!okUser || !okPass) {
     const entry = f && now - f.since < WINDOW_MS ? f : { count: 0, since: now };
@@ -53,7 +60,7 @@ export async function POST(req: NextRequest) {
 
   fails.delete(ip);
   const res = NextResponse.json({ ok: true });
-  res.cookies.set(SESSION_COOKIE, await createSession(ADMIN_USER), {
+  res.cookies.set(SESSION_COOKIE, await createSession(match!), {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',

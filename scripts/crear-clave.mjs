@@ -30,11 +30,11 @@ const salt = randomBytes(16);
 const hash = scryptSync(password, salt, 32, { N, r, p, maxmem: 64 * 1024 * 1024 });
 const linea = `scrypt:${N}:${r}:${p}:${salt.toString('base64url')}:${hash.toString('base64url')}`;
 
-console.log('\nUsuario:      Federico Cortese');
+console.log(`\nUsuario:      ${process.env.USUARIO ?? 'Federico Cortese'}`);
 console.log(`Contraseña:   ${password}`);
 console.log('\n  -> Guardala ahora en un lugar seguro. No se vuelve a mostrar y no se puede recuperar.');
 console.log('\nHash (esto es lo que va al servidor; no sirve para entrar):');
 console.log(`BO_ADMIN_PASSWORD_HASH=${linea}`);
 console.log(`BO_SESSION_SECRET=${randomBytes(48).toString('hex')}\n`);
 console.log('Para usarlo en tu PC, pegá esas dos líneas en el .env del backoffice.');
-console.log('En AWS lo carga ./10-backoffice-login.sh (te pide el hash).\n');
+console.log('En producción lo carga Pulumi (pasantias-infra): ver README, o agregar-admin.ps1 para otro admin.\n');
