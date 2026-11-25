@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import LoadError, { readList } from './LoadError';
+import { IMMUNITY_OPTIONS, MOVE_EFFECTS, type EnemyMove } from '@/lib/enemyMoves';
 
 export interface Enemy {
   id: string;
@@ -26,6 +27,8 @@ export interface Enemy {
   dropsFragment?: boolean | null;
   sprite?: string | null;
   drops?: Drop[];
+  moves?: EnemyMove[];
+  immunities?: string[];
 }
 
 interface Drop {
@@ -53,7 +56,7 @@ const TRAITS: Record<string, string> = {
   magic_resist: 'Resiste la magia (valor = % de reducción)',
   regen: 'Se regenera (valor = % de vida por turno)',
   tp_steal: 'Roba PT al golpear (valor = PT robados)',
-  curse: 'Maldice al golpear: hacés menos daño 2 turnos (valor = %)',
+  curse: 'Maldice al golpear: hacés menos daño todo el combate (valor = %)',
 };
 
 // Igual que en el juego: −25% por nivel que el jugador le lleva (mín. 5%), +25% por nivel que le falta (máx. ×2,5)
@@ -65,8 +68,10 @@ export function xpMultiplier(playerLevel: number, enemyLevel: number) {
 
 const EMPTY: Enemy = {
   id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12, goldReward: 5, family: 'bestia', masteryKills: 10, masteryBonus: 10,
-  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '', drops: [],
+  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '', drops: [], moves: [], immunities: [],
 };
+
+const NEW_MOVE: EnemyMove = { id: '', name: '', text: '', power: 1.2, hits: 1, chance: 10, phase: 0, ultimate: false, effects: [] };
 
 const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500';
 
@@ -102,6 +107,14 @@ export default function EnemyManagement() {
   const setDrop = (i: number, patch: Partial<Drop>) => setForm((f) => ({ ...f, drops: (f.drops ?? []).map((d, j) => (j === i ? { ...d, ...patch } : d)) }));
   const addDrop = () => setForm((f) => ({ ...f, drops: [...(f.drops ?? []), { itemId: catalog[0]?.id ?? '', chance: 50, minQty: 1, maxQty: 1 }] }));
   const removeDrop = (i: number) => setForm((f) => ({ ...f, drops: (f.drops ?? []).filter((_, j) => j !== i) }));
+
+  const setMove = (i: number, patch: Partial<EnemyMove>) => setForm((f) => ({ ...f, moves: (f.moves ?? []).map((m, j) => (j === i ? { ...m, ...patch } : m)) }));
+  const addMove = () => setForm((f) => ({ ...f, moves: [...(f.moves ?? []), { ...NEW_MOVE }] }));
+  const removeMove = (i: number) => setForm((f) => ({ ...f, moves: (f.moves ?? []).filter((_, j) => j !== i) }));
+  const toggleImmunity = (t: string) => setForm((f) => {
+    const list = f.immunities ?? [];
+    return { ...f, immunities: list.includes(t) ? list.filter((x) => x !== t) : [...list, t] };
+  });
 
   const byZone = useMemo(() => {
     const map: Record<string, Enemy[]> = {};
@@ -221,6 +234,68 @@ export default function EnemyManagement() {
             </div>
           ))}
         </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs text-zinc-400">
+              Movimientos especiales ({(form.moves ?? []).length}) · además del golpe básico. Normales: 2. Jefes: 4 + una ultimate (sale al bajar a la mitad de vida). Los efectos duran todo el combate.
+            </label>
+            <button type="button" onClick={addMove} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded">+ Agregar movimiento</button>
+          </div>
+          {(form.moves ?? []).map((m, i) => (
+            <div key={i} className={`bg-zinc-950 border rounded p-3 space-y-2 ${m.ultimate ? 'border-amber-600/60' : 'border-zinc-800'}`}>
+              <div className="grid grid-cols-12 gap-2 items-end">
+                <div className="col-span-4">
+                  <label className="block text-[11px] text-zinc-500 mb-1">Nombre</label>
+                  <input className={input} value={m.name} onChange={(e) => setMove(i, { name: e.target.value })} />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[11px] text-zinc-500 mb-1">Daño (x ataque, 0 = no pega)</label>
+                  <input type="number" step={0.1} min={0} className={input} value={m.power} onChange={(e) => setMove(i, { power: Number(e.target.value) })} />
+                </div>
+                <div className="col-span-1">
+                  <label className="block text-[11px] text-zinc-500 mb-1">Golpes</label>
+                  <input type="number" min={1} max={5} className={input} value={m.hits} onChange={(e) => setMove(i, { hits: Number(e.target.value) })} />
+                </div>
+                <div className="col-span-1">
+                  <label className="block text-[11px] text-zinc-500 mb-1">Peso</label>
+                  <input type="number" min={1} max={100} className={input} value={m.chance} onChange={(e) => setMove(i, { chance: Number(e.target.value) })} />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[11px] text-zinc-500 mb-1">Cuándo</label>
+                  <select className={input} value={m.phase} onChange={(e) => setMove(i, { phase: Number(e.target.value) })}>
+                    <option value={0}>Siempre</option>
+                    <option value={2}>Solo 2.ª fase</option>
+                  </select>
+                </div>
+                <label className="col-span-1 flex items-center gap-1 text-xs text-amber-300 pb-2"><input type="checkbox" checked={m.ultimate} onChange={(e) => setMove(i, { ultimate: e.target.checked })} /> Ultimate</label>
+                <button type="button" onClick={() => removeMove(i)} className="col-span-1 text-xs bg-zinc-800 hover:bg-red-900 text-red-300 py-2 rounded">✕</button>
+              </div>
+              <input className={input} placeholder="Texto que aparece al usarlo (opcional)" value={m.text} onChange={(e) => setMove(i, { text: e.target.value })} />
+              <div className="flex flex-wrap gap-2 items-center">
+                {m.effects.map((ef, k) => (
+                  <div key={k} className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded px-2 py-1">
+                    <select className="bg-transparent text-xs text-zinc-200" value={ef.type} onChange={(e) => setMove(i, { effects: m.effects.map((x, j) => (j === k ? { ...x, type: e.target.value } : x)) })}>
+                      {Object.entries(MOVE_EFFECTS).map(([id, label]) => <option key={id} value={id} className="bg-zinc-900">{label}</option>)}
+                    </select>
+                    <input type="number" className="w-16 bg-zinc-950 border border-zinc-800 rounded px-1 text-xs" value={ef.value} onChange={(e) => setMove(i, { effects: m.effects.map((x, j) => (j === k ? { ...x, value: Number(e.target.value) } : x)) })} />
+                    <button type="button" className="text-xs text-red-300 px-1" onClick={() => setMove(i, { effects: m.effects.filter((_, j) => j !== k) })}>✕</button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setMove(i, { effects: [...m.effects, { type: 'atk_reducido', value: 15 }] })} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-2 py-1 rounded">+ Efecto</button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Inmune a (los jefes siempre son inmunes a aturdir)</label>
+          <div className="flex flex-wrap gap-3 text-sm text-zinc-300">
+            {Object.entries(IMMUNITY_OPTIONS).map(([id, label]) => (
+              <label key={id} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={(form.immunities ?? []).includes(id) || (id === 'aturdir' && !!form.isBoss)} disabled={id === 'aturdir' && !!form.isBoss} onChange={() => toggleImmunity(id)} /> {label}
+              </label>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-6 text-sm text-zinc-300">
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.isBoss} onChange={(e) => set('isBoss', e.target.checked)} /> Jefe</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={!!form.dropsFragment} onChange={(e) => set('dropsFragment', e.target.checked)} /> Da un fragmento del Cáliz</label>
@@ -246,7 +321,7 @@ export default function EnemyManagement() {
                 <thead>
                   <tr className="border-b border-zinc-800 text-zinc-400">
                     <th className="p-2">Enemigo</th><th className="p-2">Nv</th><th className="p-2">Vida</th><th className="p-2">Atq</th>
-                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Botín</th><th className="p-2">Familia</th><th className="p-2">Rasgo</th><th className="p-2"></th>
+                    <th className="p-2">Def</th><th className="p-2">Eva %</th><th className="p-2">XP</th><th className="p-2">Oro</th><th className="p-2">Botín</th><th className="p-2">Familia</th><th className="p-2">Rasgo</th><th className="p-2">Especiales</th><th className="p-2"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -260,6 +335,7 @@ export default function EnemyManagement() {
                       <td className="p-2">{e.level}</td><td className="p-2">{e.maxHp}</td><td className="p-2">{e.attack}</td>
                       <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td><td className="p-2 text-xs">{(e.drops ?? []).map((d) => `${itemName(d.itemId)} ${d.chance}%`).join(', ') || '—'}</td><td className="p-2 text-xs">{FAMILIES[e.family ?? 'bestia'] ?? e.family}<br /><span className="text-zinc-500">{e.masteryKills ?? 10} vict. → +{e.masteryBonus ?? 10}%</span></td>
                       <td className="p-2 text-xs">{TRAITS[e.trait ?? 'none']?.split(' (')[0]}{e.traitValue ? ` (${e.traitValue})` : ''}</td>
+                      <td className="p-2 text-xs">{(e.moves ?? []).map((m) => (m.ultimate ? `★ ${m.name}` : m.name)).join(', ') || '—'}{(e.immunities ?? []).length > 0 && <><br /><span className="text-zinc-500">Inmune: {(e.immunities ?? []).map((t) => IMMUNITY_OPTIONS[t] ?? t).join(', ')}</span></>}</td>
                       <td className="p-2 text-right whitespace-nowrap">
                         <button onClick={() => edit(e)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded mr-2">Editar</button>
                         <button onClick={() => remove(e.id)} className="text-xs bg-zinc-800 hover:bg-red-900 text-red-300 px-3 py-1.5 rounded">Borrar</button>

@@ -1,4 +1,5 @@
 import { pgTable, text, integer, timestamp, serial, varchar, jsonb, boolean, real } from 'drizzle-orm/pg-core';
+import type { EnemyMove } from '../lib/enemyMoves';
 
 // ==========================================
 // 1. TIPOS E ÍTEMS
@@ -266,6 +267,9 @@ export const enemiesTable = pgTable('enemies', {
   family: varchar('family', { length: 20 }).default('bestia'),
   masteryKills: integer('mastery_kills').default(10),
   masteryBonus: integer('mastery_bonus').default(10),
+  // Movimientos especiales (ver src/lib/enemyMoves.ts) y males a los que es inmune
+  moves: jsonb('moves').$type<EnemyMove[]>().notNull().default([]),
+  immunities: jsonb('immunities').$type<string[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow(),
 });
 
