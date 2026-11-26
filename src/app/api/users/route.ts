@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { usersTable, playerSavesTable } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
-// GET: Obtener todos los usuarios con sus datos de guardado
+// GET: Obtener todos los usuarios con los datos de su Partida 1 (cada uno puede tener hasta 3)
 export async function GET() {
   try {
     const data = await db
@@ -12,7 +12,7 @@ export async function GET() {
         save: playerSavesTable,
       })
       .from(usersTable)
-      .leftJoin(playerSavesTable, eq(usersTable.id, playerSavesTable.userId));
+      .leftJoin(playerSavesTable, and(eq(usersTable.id, playerSavesTable.userId), eq(playerSavesTable.slot, 1)));
 
     return NextResponse.json(data);
   } catch (error) {
@@ -41,7 +41,7 @@ export async function PATCH(request: Request) {
         .where(eq(usersTable.id, userId));
     }
 
-    // Actualizar o insertar estadísticas en playerSavesTable
+    // Actualizar o insertar estadísticas de la Partida 1 en playerSavesTable
     if (
       level !== undefined ||
       experience !== undefined ||
@@ -53,7 +53,7 @@ export async function PATCH(request: Request) {
       const existingSave = await db
         .select()
         .from(playerSavesTable)
-        .where(eq(playerSavesTable.userId, userId));
+        .where(and(eq(playerSavesTable.userId, userId), eq(playerSavesTable.slot, 1)));
 
       if (existingSave.length > 0) {
         await db
@@ -67,10 +67,11 @@ export async function PATCH(request: Request) {
             ...(statPoints !== undefined && { statPoints }),
             updatedAt: new Date(),
           })
-          .where(eq(playerSavesTable.userId, userId));
+          .where(and(eq(playerSavesTable.userId, userId), eq(playerSavesTable.slot, 1)));
       } else {
         await db.insert(playerSavesTable).values({
           userId,
+          slot: 1,
           level: level ?? 1,
           experience: experience ?? 0,
           fuerza: fuerza ?? 10,

@@ -1,4 +1,4 @@
-import { pgTable, text, integer, timestamp, serial, varchar, jsonb, boolean, real } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, smallint, timestamp, serial, varchar, jsonb, boolean, real, unique } from 'drizzle-orm/pg-core';
 import type { EnemyMove } from '../lib/enemyMoves';
 
 // ==========================================
@@ -60,8 +60,9 @@ export const playerSavesTable = pgTable('player_saves', {
   id: serial('id').primaryKey(),
   userId: integer('user_id')
     .notNull()
-    .references(() => usersTable.id, { onDelete: 'cascade' })
-    .unique(),
+    .references(() => usersTable.id, { onDelete: 'cascade' }),
+  // Partida 1, 2 o 3: cada usuario puede tener hasta 3 partidas
+  slot: smallint('slot').notNull().default(1),
   
   // Nivel general y experiencia
   level: integer('level').default(1),
@@ -102,7 +103,7 @@ export const playerSavesTable = pgTable('player_saves', {
   quests: jsonb('quests').default({}),
 
   updatedAt: timestamp('updated_at').defaultNow(),
-});
+}, (t) => [unique('player_saves_user_slot_unique').on(t.userId, t.slot)]);
 
 export const playerSaves = playerSavesTable;
 
