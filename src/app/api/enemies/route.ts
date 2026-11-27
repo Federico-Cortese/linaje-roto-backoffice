@@ -4,6 +4,7 @@ import { asc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { enemiesTable, enemyDropsTable } from '@/db/schema';
 import { sanitizeImmunities, sanitizeMoves } from '@/lib/enemyMoves';
+import { sanitizeWeaknesses } from '@/lib/elements';
 
 const TRAITS = ['none', 'double_attack', 'poison_attack', 'physical_resist', 'magic_resist', 'regen', 'tp_steal', 'curse'];
 
@@ -34,6 +35,7 @@ function toRow(body: Record<string, unknown>) {
     masteryBonus: Math.max(0, num(body.masteryBonus, 10)),
     moves: sanitizeMoves(body.moves),
     immunities: sanitizeImmunities(body.immunities),
+    weaknesses: sanitizeWeaknesses(body.weaknesses),
   };
 }
 

@@ -19,6 +19,8 @@ export interface EnemyMove {
   phase: number;
   /** Ultimate de jefe: sale al pasar a la segunda fase y después cada tantos turnos */
   ultimate: boolean;
+  /** Turnos que no lo puede repetir después de usarlo (por defecto 4) */
+  cooldown?: number;
   effects: MoveEffect[];
 }
 
@@ -75,6 +77,7 @@ export function sanitizeMoves(raw: unknown): EnemyMove[] {
         chance: Math.round(clamp(m.chance, 1, 100, 10)),
         phase: Number(m.phase) === 2 ? 2 : 0,
         ultimate: Boolean(m.ultimate),
+        cooldown: Math.round(clamp(m.cooldown, 0, 10, 4)),
         effects: (Array.isArray(m.effects) ? m.effects : [])
           .filter((e) => e && MOVE_EFFECTS[String(e.type)])
           .slice(0, 4)

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import LoadError, { readList } from './LoadError';
+import { ELEMENT_OPTIONS } from '@/lib/elements';
 
 interface SkillEffect {
   type: string;
@@ -25,6 +26,7 @@ export interface Skill {
   requiredClassId?: string | null;
   hits?: number | null;
   effects?: SkillEffect[] | null;
+  element?: string | null;
   icon?: string;
 }
 
@@ -62,6 +64,7 @@ const EFFECTS: Record<string, { label: string; value: string; turns: boolean; gr
   curar: { label: 'Curar vida', value: '% de vida máx.', turns: false, group: 'Al instante' },
   restaurar_mp: { label: 'Recuperar maná', value: '% de maná máx.', turns: false, group: 'Al instante' },
   purificar: { label: 'Purificar (quita veneno y males)', value: '-', turns: false, group: 'Al instante' },
+  disipar: { label: 'Disipar (le saca sus mejoras al enemigo)', value: '-', turns: false, group: 'Al instante' },
   robo_vida: { label: 'Robo de vida', value: '% del daño', turns: false, group: 'Al pegar' },
   robo_mana: { label: 'Robo de maná', value: '% del daño', turns: false, group: 'Al pegar' },
   perforante: { label: 'Perforante (ignora defensa)', value: '% de defensa ignorada', turns: false, group: 'Al pegar' },
@@ -89,6 +92,7 @@ const EMPTY_FORM = {
   requiredClassId: '',
   hits: 1,
   effects: [] as SkillEffect[],
+  element: '',
 };
 
 interface ClassOption {
@@ -126,6 +130,7 @@ export default function SkillManagement() {
       category: s.category ?? 'ofensiva',
       requiredClassId: s.requiredClassId ?? '',
       hits: s.hits ?? 1,
+      element: s.element ?? '',
       effects: (s.effects ?? []).map((e) => ({ type: e.type, value: e.value ?? 0, turns: e.turns ?? 0 })),
     });
     setEditing(true);
@@ -224,6 +229,13 @@ export default function SkillManagement() {
             <label className="block text-xs text-zinc-400 mb-1">Tipo de habilidad</label>
             <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className={input}>
               {Object.entries(CATEGORIES).map(([id, c]) => <option key={id} value={id}>{c.label}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Tipo de daño (debilidades: +50%)</label>
+            <select value={formData.element ?? ''} onChange={(e) => setFormData({ ...formData, element: e.target.value })} className={input}>
+              <option value="">Neutro</option>
+              {Object.entries(ELEMENT_OPTIONS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
             </select>
           </div>
           <div>
@@ -357,7 +369,7 @@ export default function SkillManagement() {
                     <td className="p-2 capitalize">{s.classType}</td>
                     <td className="p-2">{s.requiredBranchLevel ?? 1}</td>
                     <td className="p-2 capitalize">{s.skillType}</td>
-                    <td className="p-2 text-xs">{CATEGORIES[s.category ?? 'ofensiva']?.label}</td>
+                    <td className="p-2 text-xs">{CATEGORIES[s.category ?? 'ofensiva']?.label}{s.element ? <div className="text-emerald-400/80">{ELEMENT_OPTIONS[s.element] ?? s.element}</div> : null}</td>
                     <td className="p-2">{s.power}</td>
                     <td className="p-2 whitespace-nowrap">{s.tpCost > 0 ? `${s.tpCost} PT` : s.mpCost > 0 ? `${s.mpCost} PM` : 'Gratis'}</td>
                     <td className="p-2 text-xs">{className(s.requiredClassId)}</td>

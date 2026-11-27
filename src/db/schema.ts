@@ -141,6 +141,8 @@ export const skillsTable = pgTable('skills', {
   category: varchar('category', { length: 20 }).default('ofensiva'),
   // [{ type: 'veneno', value: 9, turns: 3 }, ...]
   effects: jsonb('effects').$type<{ type: string; value?: number; turns?: number }[]>().default([]),
+  // Tipo de daño (src/lib/elements.ts). null = neutro
+  element: varchar('element', { length: 20 }),
 
   icon: text('icon'),
   createdAt: timestamp('created_at').defaultNow(),
@@ -271,6 +273,8 @@ export const enemiesTable = pgTable('enemies', {
   // Movimientos especiales (ver src/lib/enemyMoves.ts) y males a los que es inmune
   moves: jsonb('moves').$type<EnemyMove[]>().notNull().default([]),
   immunities: jsonb('immunities').$type<string[]>().notNull().default([]),
+  // Tipos de daño que le pegan +50% (src/lib/elements.ts)
+  weaknesses: jsonb('weaknesses').$type<string[]>().notNull().default([]),
   createdAt: timestamp('created_at').defaultNow(),
 });
 

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import LoadError, { readList } from './LoadError';
 import { IMMUNITY_OPTIONS, MOVE_EFFECTS, type EnemyMove } from '@/lib/enemyMoves';
+import { ELEMENT_OPTIONS } from '@/lib/elements';
 
 export interface Enemy {
   id: string;
@@ -29,6 +30,7 @@ export interface Enemy {
   drops?: Drop[];
   moves?: EnemyMove[];
   immunities?: string[];
+  weaknesses?: string[];
 }
 
 interface Drop {
@@ -68,10 +70,10 @@ export function xpMultiplier(playerLevel: number, enemyLevel: number) {
 
 const EMPTY: Enemy = {
   id: '', name: '', description: '', level: 1, maxHp: 30, attack: 15, defense: 1, evasion: 5, critChance: 3, xpReward: 12, goldReward: 5, family: 'bestia', masteryKills: 10, masteryBonus: 10,
-  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '', drops: [], moves: [], immunities: [],
+  trait: 'none', traitValue: 0, zoneId: '', isBoss: false, isFinalBoss: false, dropsFragment: false, sprite: '', drops: [], moves: [], immunities: [], weaknesses: [],
 };
 
-const NEW_MOVE: EnemyMove = { id: '', name: '', text: '', power: 1.2, hits: 1, chance: 10, phase: 0, ultimate: false, effects: [] };
+const NEW_MOVE: EnemyMove = { id: '', name: '', text: '', power: 1.2, hits: 1, chance: 10, phase: 0, ultimate: false, cooldown: 4, effects: [] };
 
 const input = 'w-full bg-zinc-950 border border-zinc-800 rounded px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500';
 
@@ -114,6 +116,10 @@ export default function EnemyManagement() {
   const toggleImmunity = (t: string) => setForm((f) => {
     const list = f.immunities ?? [];
     return { ...f, immunities: list.includes(t) ? list.filter((x) => x !== t) : [...list, t] };
+  });
+  const toggleWeakness = (t: string) => setForm((f) => {
+    const list = f.weaknesses ?? [];
+    return { ...f, weaknesses: list.includes(t) ? list.filter((x) => x !== t) : [...list, t] };
   });
 
   const byZone = useMemo(() => {
@@ -244,7 +250,7 @@ export default function EnemyManagement() {
           {(form.moves ?? []).map((m, i) => (
             <div key={i} className={`bg-zinc-950 border rounded p-3 space-y-2 ${m.ultimate ? 'border-amber-600/60' : 'border-zinc-800'}`}>
               <div className="grid grid-cols-12 gap-2 items-end">
-                <div className="col-span-4">
+                <div className="col-span-3">
                   <label className="block text-[11px] text-zinc-500 mb-1">Nombre</label>
                   <input className={input} value={m.name} onChange={(e) => setMove(i, { name: e.target.value })} />
                 </div>
@@ -259,6 +265,10 @@ export default function EnemyManagement() {
                 <div className="col-span-1">
                   <label className="block text-[11px] text-zinc-500 mb-1">Peso</label>
                   <input type="number" min={1} max={100} className={input} value={m.chance} onChange={(e) => setMove(i, { chance: Number(e.target.value) })} />
+                </div>
+                <div className="col-span-1">
+                  <label className="block text-[11px] text-zinc-500 mb-1" title="Turnos que no lo puede repetir después de usarlo">Espera</label>
+                  <input type="number" min={0} max={10} className={input} value={m.cooldown ?? 4} onChange={(e) => setMove(i, { cooldown: Number(e.target.value) })} />
                 </div>
                 <div className="col-span-2">
                   <label className="block text-[11px] text-zinc-500 mb-1">Cuándo</label>
@@ -292,6 +302,16 @@ export default function EnemyManagement() {
             {Object.entries(IMMUNITY_OPTIONS).map(([id, label]) => (
               <label key={id} className="flex items-center gap-1.5">
                 <input type="checkbox" checked={(form.immunities ?? []).includes(id) || (id === 'aturdir' && !!form.isBoss)} disabled={id === 'aturdir' && !!form.isBoss} onChange={() => toggleImmunity(id)} /> {label}
+              </label>
+            ))}
+          </div>
+        </div>
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1">Débil a (recibe +50% de daño de ese tipo)</label>
+          <div className="flex flex-wrap gap-3 text-sm text-zinc-300">
+            {Object.entries(ELEMENT_OPTIONS).map(([id, label]) => (
+              <label key={id} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={(form.weaknesses ?? []).includes(id)} onChange={() => toggleWeakness(id)} /> {label}
               </label>
             ))}
           </div>
@@ -335,7 +355,7 @@ export default function EnemyManagement() {
                       <td className="p-2">{e.level}</td><td className="p-2">{e.maxHp}</td><td className="p-2">{e.attack}</td>
                       <td className="p-2">{e.defense}</td><td className="p-2">{e.evasion}</td><td className="p-2 text-emerald-400">{e.xpReward}</td><td className="p-2 text-amber-300">{e.goldReward ?? 0}</td><td className="p-2 text-xs">{(e.drops ?? []).map((d) => `${itemName(d.itemId)} ${d.chance}%`).join(', ') || '—'}</td><td className="p-2 text-xs">{FAMILIES[e.family ?? 'bestia'] ?? e.family}<br /><span className="text-zinc-500">{e.masteryKills ?? 10} vict. → +{e.masteryBonus ?? 10}%</span></td>
                       <td className="p-2 text-xs">{TRAITS[e.trait ?? 'none']?.split(' (')[0]}{e.traitValue ? ` (${e.traitValue})` : ''}</td>
-                      <td className="p-2 text-xs">{(e.moves ?? []).map((m) => (m.ultimate ? `★ ${m.name}` : m.name)).join(', ') || '—'}{(e.immunities ?? []).length > 0 && <><br /><span className="text-zinc-500">Inmune: {(e.immunities ?? []).map((t) => IMMUNITY_OPTIONS[t] ?? t).join(', ')}</span></>}</td>
+                      <td className="p-2 text-xs">{(e.moves ?? []).map((m) => (m.ultimate ? `★ ${m.name}` : m.name)).join(', ') || '—'}{(e.immunities ?? []).length > 0 && <><br /><span className="text-zinc-500">Inmune: {(e.immunities ?? []).map((t) => IMMUNITY_OPTIONS[t] ?? t).join(', ')}</span></>}{(e.weaknesses ?? []).length > 0 && <><br /><span className="text-emerald-400/80">Débil: {(e.weaknesses ?? []).map((t) => ELEMENT_OPTIONS[t] ?? t).join(', ')}</span></>}</td>
                       <td className="p-2 text-right whitespace-nowrap">
                         <button onClick={() => edit(e)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded mr-2">Editar</button>
                         <button onClick={() => remove(e.id)} className="text-xs bg-zinc-800 hover:bg-red-900 text-red-300 px-3 py-1.5 rounded">Borrar</button>

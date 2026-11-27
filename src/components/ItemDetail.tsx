@@ -291,7 +291,8 @@ export default function ItemDetail({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-400 mb-1">Efecto Pasivo</label>
+          <label className="block text-xs font-medium text-zinc-400 mb-1">Efecto (consumibles)</label>
+          <p className="text-[11px] text-zinc-500 mb-1">Separado por punto y coma: <code>cura=30</code> (% de vida máx.; Vida queda como mínimo) · <code>mana=30</code> (% de maná máx.) · <code>purifica</code> (te limpia los males) · <code>disipa</code> (le saca las mejoras al enemigo). Ej.: <code>cura=50; purifica</code></p>
           <input
             type="text"
             disabled={isSubmitting}

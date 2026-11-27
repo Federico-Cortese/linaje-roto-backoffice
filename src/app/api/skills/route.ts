@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbErrorMessage } from '@/lib/dbError';
 import { db } from '@/db';
 import { skillsTable } from '@/db/schema';
+import { sanitizeElement } from '@/lib/elements';
 
 // GET: Obtener todas las habilidades
 export async function GET() {
@@ -48,6 +49,7 @@ export async function POST(req: Request) {
               turns: Math.max(0, Number(e.turns) || 0),
             }))
         : [],
+      element: sanitizeElement(body.element),
       icon: body.icon || '',
     };
 
