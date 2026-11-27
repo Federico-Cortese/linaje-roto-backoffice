@@ -291,8 +291,8 @@ export default function ItemDetail({
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-400 mb-1">Efecto (consumibles)</label>
-          <p className="text-[11px] text-zinc-500 mb-1">Separado por punto y coma: <code>cura=30</code> (% de vida máx.; Vida queda como mínimo) · <code>mana=30</code> (% de maná máx.) · <code>purifica</code> (te limpia los males) · <code>disipa</code> (le saca las mejoras al enemigo). Ej.: <code>cura=50; purifica</code></p>
+          <label className="block text-xs font-medium text-zinc-400 mb-1">Efecto</label>
+          <p className="text-[11px] text-zinc-500 mb-1">Separado por punto y coma: <code>cura=30</code> (% de vida máx.; Vida queda como mínimo) · <code>mana=30</code> (% de maná máx.) · <code>purifica</code> (te limpia los males) · <code>disipa</code> (le saca las mejoras al enemigo). Ej.: <code>cura=50; purifica</code>. En equipo son pasivas mientras lo tenés puesto: <code>robo_vida</code>, <code>guardia</code>, <code>fuerza</code>, <code>poder_arcano</code>, <code>flujo_mana</code>, <code>regeneracion</code>, <code>critico</code>, <code>dano_critico</code>, <code>evasion</code> (ej.: <code>critico=15; dano_critico=50</code>).</p>
           <input
             type="text"
             disabled={isSubmitting}
