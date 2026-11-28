@@ -129,6 +129,9 @@ export const skillsTable = pgTable('skills', {
   // Requisitos: nivel de la rama y clase exclusiva (null = habilidad general)
   requiredBranchLevel: integer('required_branch_level').default(1),
   requiredClassId: varchar('required_class_id', { length: 50 }),
+  // Árbol: habilidad de la rama que hay que tener a cierto nivel antes (null = ninguna)
+  requiredSkillId: varchar('required_skill_id', { length: 50 }),
+  requiredSkillLevel: integer('required_skill_level').default(2),
 
   // Efecto en combate: none | multi_hit | debuff_def | debuff_atk | buff_atk | buff_def | buff_atk_def | heal | poison | stun | lifesteal
   effectType: varchar('effect_type', { length: 20 }).default('none'),

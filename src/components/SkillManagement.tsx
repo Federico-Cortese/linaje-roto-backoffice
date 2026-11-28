@@ -24,6 +24,8 @@ export interface Skill {
   scalingStat: string;
   requiredBranchLevel: number;
   requiredClassId?: string | null;
+  requiredSkillId?: string | null;
+  requiredSkillLevel?: number | null;
   hits?: number | null;
   effects?: SkillEffect[] | null;
   element?: string | null;
@@ -90,6 +92,8 @@ const EMPTY_FORM = {
   scalingStat: 'fuerza',
   requiredBranchLevel: 1,
   requiredClassId: '',
+  requiredSkillId: '',
+  requiredSkillLevel: 2,
   hits: 1,
   effects: [] as SkillEffect[],
   element: '',
@@ -129,6 +133,8 @@ export default function SkillManagement() {
       description: s.description ?? '',
       category: s.category ?? 'ofensiva',
       requiredClassId: s.requiredClassId ?? '',
+      requiredSkillId: s.requiredSkillId ?? '',
+      requiredSkillLevel: s.requiredSkillLevel ?? 2,
       hits: s.hits ?? 1,
       element: s.element ?? '',
       effects: (s.effects ?? []).map((e) => ({ type: e.type, value: e.value ?? 0, turns: e.turns ?? 0 })),
@@ -170,7 +176,7 @@ export default function SkillManagement() {
     const res = await fetch('/api/skills', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...formData, requiredClassId: formData.requiredClassId || null }),
+      body: JSON.stringify({ ...formData, requiredClassId: formData.requiredClassId || null, requiredSkillId: formData.requiredSkillId || null }),
     });
     if (res.ok) {
       fetchSkills();
@@ -280,6 +286,18 @@ export default function SkillManagement() {
               {classOptions.map((c) => <option key={c.id} value={c.id}>{c.name} (evolución {c.tier})</option>)}
             </select>
           </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">Requiere antes (árbol)</label>
+            <div className="flex gap-2">
+              <select value={formData.requiredSkillId ?? ''} onChange={(e) => setFormData({ ...formData, requiredSkillId: e.target.value })} className={input}>
+                <option value="">Nada (solo el nivel de rama)</option>
+                {skills.filter((o) => o.classType === formData.classType && o.id !== formData.id && o.skillType !== 'ulti').map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+              <select value={formData.requiredSkillLevel ?? 2} onChange={(e) => setFormData({ ...formData, requiredSkillLevel: Number(e.target.value) })} className={input + ' w-28'} disabled={!formData.requiredSkillId}>
+                {[1, 2, 3].map((n) => <option key={n} value={n}>Nv {n}</option>)}
+              </select>
+            </div>
+          </div>
         </div>
 
         <p className="text-xs text-zinc-400 bg-zinc-950 border border-zinc-800 rounded p-3">{cat.help}</p>
@@ -372,7 +390,7 @@ export default function SkillManagement() {
                     <td className="p-2 text-xs">{CATEGORIES[s.category ?? 'ofensiva']?.label}{s.element ? <div className="text-emerald-400/80">{ELEMENT_OPTIONS[s.element] ?? s.element}</div> : null}</td>
                     <td className="p-2">{s.power}</td>
                     <td className="p-2 whitespace-nowrap">{s.tpCost > 0 ? `${s.tpCost} PT` : s.mpCost > 0 ? `${s.mpCost} PM` : 'Gratis'}</td>
-                    <td className="p-2 text-xs">{className(s.requiredClassId)}</td>
+                    <td className="p-2 text-xs">{className(s.requiredClassId)}{s.requiredSkillId ? <div className="text-zinc-500">Requiere {skills.find((o) => o.id === s.requiredSkillId)?.name ?? s.requiredSkillId} Nv {s.requiredSkillLevel ?? 2}</div> : null}</td>
                     <td className="p-2 text-xs">{describeEffects(s)}</td>
                     <td className="p-2 text-right">
                       <button onClick={() => editSkill(s)} className="text-xs bg-zinc-800 hover:bg-zinc-700 px-3 py-1.5 rounded">Editar</button>

@@ -35,6 +35,8 @@ export async function POST(req: Request) {
       scalingStat: body.scalingStat || 'fuerza', // 'fuerza' | 'magia' | 'agilidad'
       requiredBranchLevel: body.requiredBranchLevel || 1,
       requiredClassId: body.requiredClassId || null, // null = habilidad general
+      requiredSkillId: body.requiredSkillId && body.requiredSkillId !== body.id ? String(body.requiredSkillId) : null,
+      requiredSkillLevel: Math.min(3, Math.max(1, Number(body.requiredSkillLevel) || 2)),
       effectType: Array.isArray(body.effects) && body.effects[0]?.type ? body.effects[0].type : body.effectType || 'none',
       effectValue: Number(body.effectValue) || 0,
       effectTurns: Number(body.effectTurns) || 0,
