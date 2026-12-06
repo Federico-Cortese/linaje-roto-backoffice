@@ -3,9 +3,9 @@ name: Deploy - Backoffice Next.js (Cloud Run)
 # Al pushear un tag v1.2.3: construye la imagen, la sube a Artifact Registry,
 # publica la versión nueva en Cloud Run y crea el release en GitHub.
 on:
-  push:
-    tags:
-      - "v*.*.*"
+  # Manual: el deploy a Google Cloud necesita las credenciales del proyecto original
+  workflow_dispatch:
+
 
 env:
   REGION: southamerica-east1
