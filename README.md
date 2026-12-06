@@ -1,28 +1,50 @@
-Hola Tulio, acá te dejo los pasos para levantar el proyecto en tu máquina sin dar muchas vueltas.
+<div align="center">
 
----
+# 🛠️ Linaje Roto · Backoffice
 
-Estos son los requisitos que debes cumplir para que todo ande bien
+**Panel de administración del contenido de [Linaje Roto](https://github.com/Federico-Cortese/linaje-roto)**
 
-- **Node.js**: v18 o superior.
-- **PostgreSQL**: Tener el contenedor de Docker corriendo en el puerto 5432.
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
+![Drizzle](https://img.shields.io/badge/Drizzle_ORM-PostgreSQL-C5F74F?logo=drizzle&logoColor=black)
 
----
+</div>
 
-Usando estos comandos vas a clonar e instalar las dependencias necesarias.
-git clone <URL_DEL_REPOSITORIO>
-cd Pasantias
+Fue lo primero que hice en la Práctica (el primer sprint): una aplicación web para cargar y editar todo el contenido del juego sin tocar el código. Lo que se guarda acá lo entrega el [servidor](https://github.com/Federico-Cortese/linaje-roto-server) y el juego lo descarga al iniciar.
+
+## Qué se puede administrar
+
+- **Objetos:** armas, armaduras, accesorios y consumibles, con estadísticas, pasivas, nivel requerido e ícono. Grilla con filtros por tipo.
+- **Habilidades:** costo, poder, escalado, efectos combinables (veneno, aturdir, potenciar...), elemento, rama y requisitos del árbol.
+- **Clases:** evoluciones, pasivas y requisitos (nivel, rama, atributos, fragmentos).
+- **Enemigos:** estadísticas, movimientos especiales y ultis, debilidades, inmunidades y botín.
+- **Tiendas** y **misiones** (objetivo, recompensas y orden).
+- **Usuarios** del panel.
+
+## Cómo está hecho
+
+- **Next.js (App Router) con React 19 y TypeScript**: la interfaz y las rutas de la API (`src/app/api/*`) en el mismo proyecto.
+- **PostgreSQL con Drizzle ORM** para el esquema y las migraciones; los cambios de contenido grandes van como scripts SQL versionados en [`sql/`](sql).
+- **Seguridad en dos capas:** en producción, Cloudflare Access (solo mails autorizados, verificado también acá) y además usuario y contraseña propios, con contraseñas hasheadas con **scrypt** y sesión en un **JWT** (`jose`) en cookie `httpOnly`.
+- **Trazas con OpenTelemetry**, imagen **Docker** y deploy a **Google Cloud Run** con GitHub Actions.
+
+## Cómo correrlo
+
+```bash
 npm install
-
-Crea un archivo .env en la raíz del proyecto (al lado del package.json) y poné la cadena de conexión a tu Postgres local:
-DATABASE_URL="postgres://usuario:contraseña@localhost:5432/nombre_db"
-
-Con esto se crean las tablas (items y item_types) automáticamente en tu base de datos:
+cp .env.example .env    # DATABASE_URL de tu PostgreSQL
 npm run db:migrate
+npm run db:seed         # datos de ejemplo
+npm run dev             # http://localhost:3000 (en local, sin contraseña configurada, entra directo)
+npm run crear-clave     # para producción: genera la contraseña y el hash para BO_ADMIN_PASSWORD_HASH
+```
 
-Ejecutá esto para cargar los tipos de ítems y un par de ítems de prueba para tener datos en la pantalla:
-npm run db:seed
+## Qué aprendí
 
-Y para levantar el proyecto usa:
-npm run dev
-Entrá a http://localhost:3000 en el navegador y estaria.
+Mi primer proyecto con React y Next.js: componentes, formularios con validación, rutas de API, un ORM con migraciones y cómo pensar una herramienta interna para que alguien que no programa pueda cargar contenido sin romper nada.
+
+---
+
+Hecho por **Federico Cortese** · [GitHub](https://github.com/Federico-Cortese)
